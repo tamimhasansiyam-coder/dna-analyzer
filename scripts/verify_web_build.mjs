@@ -13,6 +13,9 @@ for (const relative of requiredFiles) { await access(path.join(root, relative));
 
 if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
+for (const token of ["Insulin","GFP Core","Digest Demo","EcoRI","BamHI","HindIII","SmaI","summaryLanguageEn","summaryLanguageBn","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames"]) if (!app.includes(token)) throw new Error("Frontend polish regression: missing " + token);
+for (const token of ["sample-pills","summary-copy","seq-box","Analyze sequence","tab-btn-overview"]) if (!html.includes(token)) throw new Error("Frontend markup regression: missing " + token);
+if (!html.includes('id="toast"') || !html.includes('class="scan-line"')) throw new Error("Toast or sequence laser scan markup is missing.");
 if (!app.includes('new URL("./sw.js", import.meta.url)') || !app.includes("window.isSecureContext")) throw new Error("Service worker registration is missing relative URL or secure-context guard.");
 
 const expected = {name:"DNA Analyzer",short_name:"DNA Analyzer",theme_color:"#0A1526",background_color:"#0A1526",display:"standalone",start_url:"./",scope:"./"};
