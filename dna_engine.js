@@ -144,14 +144,14 @@ export function translateDNA(sequence, {
 }
 
 export function expectedBaseComposition(sequence) {
-  const clean = String(sequence ?? "").toUpperCase().replace(/U/g, "T");
-  const expected = { A:0, T:0, G:0, C:0 };
+  const clean = String(sequence ?? "").toUpperCase();
+  const expected = { A:0, T:0, U:0, G:0, C:0 };
   const rawCounts = {};
   let ambiguousCount = 0;
 
   for (const symbol of clean) {
     rawCounts[symbol] = (rawCounts[symbol] || 0) + 1;
-    const expansion = IUPAC_EXPANSION[symbol];
+    const expansion = symbol === "U" ? ["U"] : IUPAC_EXPANSION[symbol];
     if (!expansion) continue;
     if (expansion.length > 1) ambiguousCount++;
     const fraction = 1 / expansion.length;
@@ -163,7 +163,7 @@ export function expectedBaseComposition(sequence) {
   return {
     length, rawCounts, expected, ambiguousCount,
     gc: ((expected.G + expected.C) / denominator) * 100,
-    at: ((expected.A + expected.T) / denominator) * 100
+    at: ((expected.A + expected.T + expected.U) / denominator) * 100
   };
 }
 
