@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test:js": "node --test tests/js_engine.test.mjs",
-    "check:frontend": "node --check web/app.js && node --check web/ui_animations.js && node --check scripts/build_web.mjs",
-    "build:web": "node scripts/build_web.mjs"
+    "check:frontend": "node --check web/app.js && node --check web/ui_animations.js && node --check web/sw.js && node --check scripts/build_web.mjs && node --check scripts/verify_web_build.mjs",
+    "build:web": "node scripts/build_web.mjs",
+    "verify:web": "node scripts/verify_web_build.mjs"
   }
 }
