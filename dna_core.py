@@ -119,10 +119,11 @@ def find_orfs(sequence: str):
     return sorted(results, key=lambda item: (item.start, item.strand, item.frame))
 
 def protein_molecular_weight(protein: str) -> float:
-    residues = [aa for aa in protein if aa in AA_MASS_DA]
-    if not residues:
+    if any(aa not in AA_MASS_DA for aa in protein):
+        raise ValueError("Protein mass is indeterminate because the sequence contains unknown residues.")
+    if not protein:
         return 0.0
-    return sum(AA_MASS_DA[aa] for aa in residues) - (len(residues) - 1) * APPROX_WATER_DA
+    return sum(AA_MASS_DA[aa] for aa in protein) - (len(protein) - 1) * APPROX_WATER_DA
 
 def analyze_sequence(raw_sequence: str, orf_mode: bool = False) -> str:
     sequence = validate_sequence(raw_sequence)
@@ -168,7 +169,11 @@ def analyze_sequence(raw_sequence: str, orf_mode: bool = False) -> str:
         protein_for_mass = protein
         translation_heading = "CODING-STRAND TRANSLATION (FRAME +1)"
 
-    mw = protein_molecular_weight(protein_for_mass)
+    try:
+        mw = protein_molecular_weight(protein_for_mass)
+        mw_text = f"{mw:.2f} Da ({mw / 1000:.4f} kDa)"
+    except ValueError:
+        mw_text = "Unavailable: unresolved amino-acid residue(s) (X)."
     return f"""DNA TO PROTEIN ANALYSIS REPORT
 ================================
 
@@ -192,7 +197,7 @@ Coding-strand mRNA (5'->3'): {mrna}
 
 MOLECULAR WEIGHT
 ================================
-{mw:.2f} Da ({mw / 1000:.4f} kDa)
+{mw_text}
 Note: In ORF mode this is for the first reported ORF only.
 
 LIMITATIONS
