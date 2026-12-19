@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:js": "node --test tests/js_engine.test.mjs"
+    "test:js": "node --test tests/js_engine.test.mjs",
+    "check:frontend": "node --check web/app.js && node --check web/ui_animations.js && node --check scripts/build_web.mjs",
+    "build:web": "node scripts/build_web.mjs"
   }
 }
