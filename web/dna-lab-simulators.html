@@ -715,6 +715,8 @@
     setPlayIcon($("helixPlayBtn"), hPlaying);
 
     function updateHelixMetrics() {
+      try { hSeq = validateLabDNA(hSeq, "Helix DNA"); }
+      catch (error) { $("hGc").textContent = "—"; $("hBonds").textContent = "—"; $("hLen").textContent = "—"; hCtx.clearRect(0, 0, $("helixStage").width, $("helixStage").height); return; }
       let gc = 0, hb = 0;
       for (const ch of hSeq) {
         if (ch === "G" || ch === "C") { gc++; hb += 3; } else hb += 2;
@@ -725,6 +727,7 @@
     }
 
     function drawHelix() {
+      try { hSeq = validateLabDNA(hSeq, "Helix DNA"); } catch { hCtx.clearRect(0, 0, $("helixStage").width, $("helixStage").height); return; }
       const rect = $("helixStage").getBoundingClientRect();
       if (!rect.width) return;
       const W = rect.width, H = rect.height;
