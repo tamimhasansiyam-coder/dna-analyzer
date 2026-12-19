@@ -14,6 +14,14 @@ const words = {
 };
 let disposeIndicator = null;
 
+function registerServiceWorker(){
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  const workerURL = new URL("./sw.js", import.meta.url);
+  const scopeURL = new URL("./", import.meta.url);
+  navigator.serviceWorker.register(workerURL.href, { scope: scopeURL.pathname })
+    .catch(error => console.warn("DNA Analyzer offline support could not be registered:", error));
+}
+
 function t(key){return words[state.language][key] || key;}
 function setStatus(message, kind=""){const el=$("#statusMessage");el.textContent=message;el.className="status-message "+kind;}
 function setLanguage(){
@@ -145,5 +153,6 @@ function init(){
   disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
   setTheme("light");setLanguage();
   $("#sequenceInput").value=SAMPLE;
+  registerServiceWorker();
 }
 init();
