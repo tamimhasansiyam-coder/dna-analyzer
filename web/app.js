@@ -3,19 +3,13 @@ import { animateValue, animateDonut, observeTabIndicator, copyText, scheduleElem
 
 const $ = selector => document.querySelector(selector);
 const state = { analysis:null, language:"en", sixFrame:true, proteinFormat:"one", activeORF:null, selectedEnzyme:"" };
-const SAMPLES = {
-  insulin: ">Insulin coding demo · synthetic educational sequence\nATGGCCCTGCTGGCCCTGCTGGCCCTGGGCGCCCTGTACCTGGTGTGTGGCCAGCACCTGTGCGGCTCCCACCTGGTGGAGGCTCTCTACCTGGTGTGCGGCGAGCAGCTGCTGCAGCTGTAA",
-  gfp: ">GFP core · synthetic educational sequence\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGGTCGAGCTGGACGGCGACGTAAACGGCCACAAGTTCAGCGTGTCCGGCGAGGGCGAGGGCGATGCCACCTACGGCAAGCTGACCCTGAAGTTCATCTGCACCACCGGCAAGCTGTAA",
-  digest: ">Digest Demo · 3 complete ORFs + EcoRI, BamHI, HindIII, SmaI sites\nATGGCTGCTGCTGCTGCTGCTTAA GAATTC ACACACACACAC ATGGCCGCCGCCGCCGCCTAG GGATCC TGTGTGTGTGTG ATGGTTGTTGTTGTTGTTTGA AAGCTT ACACACACACAC CCCGGG"
-};
-const SAMPLE = SAMPLES.digest;
 const CUTS = {
   EcoRI:{offset:1}, BamHI:{offset:1}, HindIII:{offset:1}, NotI:{offset:2},
   XhoI:{offset:1}, PstI:{offset:5}, KpnI:{offset:5}, SmaI:{offset:3}
 };
 const words = {
-  en:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"Complete ATG-to-stop reading frames",workspace:"BIOINFORMATICS WORKSPACE",title:"Understand your sequence.",subtitle:"Explore DNA composition, open reading frames and protein properties.",inputLabel:"INPUT",sequenceTitle:"DNA sequence",loadSample:"Load sample",analyze:"Analyze sequence",report:"ANALYSIS REPORT",copySummary:"Copy summary",fullSummary:"Full summary",overview:"Overview",map:"Map",protein:"Protein",gel:"Gel",length:"Length",expected:"expected composition",tm:"Tm estimate",orfsFound:"ORFs found",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Expected GC% accounts for ambiguous IUPAC bases. The profile is descriptive, not a quality score.",linearMap:"Linear sequence map",orfList:"Complete ORFs",cutSites:"Restriction cut sites",proteinSequence:"Protein sequence",residues:"Residues",molecularWeight:"Average molecular weight",mwNote:"Average free amino-acid masses minus peptide-bond water loss. Unknown residues make total mass unavailable.",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"Virtual schematic only. Canonical cleavage offsets are used; this is not an experimental gel prediction.",educational:"Educational use only · Not for clinical decisions",copySuccess:"Summary copied.",copyError:"Could not copy summary.",empty:"Enter a DNA sequence first.",noORF:"No complete ORFs found.",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"},
-  bn:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"সম্পূর্ণ ATG-to-stop reading frame scan",workspace:"বায়োইনফরমেটিক্স ওয়ার্কস্পেস",title:"আপনার DNA sequence বুঝুন।",subtitle:"DNA composition, open reading frame ও protein properties বিশ্লেষণ করুন।",inputLabel:"ইনপুট",sequenceTitle:"DNA sequence",loadSample:"নমুনা দিন",analyze:"বিশ্লেষণ করুন",report:"বিশ্লেষণ রিপোর্ট",copySummary:"সামারি কপি",fullSummary:"সম্পূর্ণ সামারি",overview:"সারসংক্ষেপ",map:"ম্যাপ",protein:"প্রোটিন",gel:"জেল",length:"দৈর্ঘ্য",expected:"প্রত্যাশিত composition",tm:"Tm অনুমান",orfsFound:"ORF সংখ্যা",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Ambiguous IUPAC base-এর প্রত্যাশিত GC% দেখানো হয়েছে; এটি quality score নয়।",linearMap:"Linear sequence map",orfList:"সম্পূর্ণ ORF",cutSites:"Restriction cut site",proteinSequence:"Protein sequence",residues:"Residue সংখ্যা",molecularWeight:"গড় molecular weight",mwNote:"Average free amino-acid mass থেকে peptide-bond water loss বাদ দেওয়া হয়। অজানা residue থাকলে মোট mass নির্ণয় করা যায় না।",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"এটি একটি virtual schematic; canonical cleavage offset ব্যবহার করা হয়, experimental gel prediction নয়।",educational:"শিক্ষামূলক ব্যবহার · চিকিৎসা সিদ্ধান্তের জন্য নয়",copySuccess:"সামারি কপি হয়েছে।",copyError:"সামারি কপি করা যায়নি।",empty:"প্রথমে DNA sequence দিন।",noORF:"সম্পূর্ণ ORF পাওয়া যায়নি।",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"}
+  en:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"Complete ATG-to-stop reading frames",workspace:"BIOINFORMATICS WORKSPACE",title:"Understand your sequence.",subtitle:"Explore DNA composition, open reading frames and protein properties.",inputLabel:"INPUT",sequenceTitle:"DNA sequence",analyze:"Analyze sequence",report:"ANALYSIS REPORT",copySummary:"Copy summary",fullSummary:"Full summary",overview:"Overview",map:"Map",protein:"Protein",gel:"Gel",length:"Length",expected:"expected composition",tm:"Tm estimate",orfsFound:"ORFs found",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Expected GC% accounts for ambiguous IUPAC bases. The profile is descriptive, not a quality score.",linearMap:"Linear sequence map",orfList:"Complete ORFs",cutSites:"Restriction cut sites",proteinSequence:"Protein sequence",residues:"Residues",molecularWeight:"Average molecular weight",mwNote:"Average free amino-acid masses minus peptide-bond water loss. Unknown residues make total mass unavailable.",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"Virtual schematic only. Canonical cleavage offsets are used; this is not an experimental gel prediction.",educational:"Educational use only · Not for clinical decisions",copySuccess:"Summary copied.",copyError:"Could not copy summary.",empty:"Enter a DNA sequence first.",noORF:"No complete ORFs found.",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"},
+  bn:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"সম্পূর্ণ ATG-to-stop reading frame scan",workspace:"বায়োইনফরমেটিক্স ওয়ার্কস্পেস",title:"আপনার DNA sequence বুঝুন।",subtitle:"DNA composition, open reading frame ও protein properties বিশ্লেষণ করুন।",inputLabel:"ইনপুট",sequenceTitle:"DNA sequence",analyze:"বিশ্লেষণ করুন",report:"বিশ্লেষণ রিপোর্ট",copySummary:"সামারি কপি",fullSummary:"সম্পূর্ণ সামারি",overview:"সারসংক্ষেপ",map:"ম্যাপ",protein:"প্রোটিন",gel:"জেল",length:"দৈর্ঘ্য",expected:"প্রত্যাশিত composition",tm:"Tm অনুমান",orfsFound:"ORF সংখ্যা",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Ambiguous IUPAC base-এর প্রত্যাশিত GC% দেখানো হয়েছে; এটি quality score নয়।",linearMap:"Linear sequence map",orfList:"সম্পূর্ণ ORF",cutSites:"Restriction cut site",proteinSequence:"Protein sequence",residues:"Residue সংখ্যা",molecularWeight:"গড় molecular weight",mwNote:"Average free amino-acid mass থেকে peptide-bond water loss বাদ দেওয়া হয়। অজানা residue থাকলে মোট mass নির্ণয় করা যায় না।",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"এটি একটি virtual schematic; canonical cleavage offset ব্যবহার করা হয়, experimental gel prediction নয়।",educational:"শিক্ষামূলক ব্যবহার · চিকিৎসা সিদ্ধান্তের জন্য নয়",copySuccess:"সামারি কপি হয়েছে।",copyError:"সামারি কপি করা যায়নি।",empty:"প্রথমে DNA sequence দিন।",noORF:"সম্পূর্ণ ORF পাওয়া যায়নি।",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"}
 };
 let disposeIndicator = null;
 
@@ -181,9 +175,36 @@ async function runAnalysis({scroll=true}={}){
   }catch(error){setStatus(error instanceof Error?error.message:"Analysis failed.","error");}
   finally{scan.classList.remove("scanning");button.disabled=false;button.classList.remove("is-loading");spinner.hidden=true;label.textContent=originalLabel;}
 }
+function clearPreviousResults(){
+  state.analysis=null;
+  $("#results").hidden=true;
+  $("#printReport").innerHTML="";
+}
+async function loadFastaFile(file){
+  if(!file)return;
+  if(!/\.(fasta|fa|fna|fas|txt)$/i.test(file.name)){
+    setStatus("Choose a FASTA file (.fasta, .fa, .fna or .fas).","error");
+    return;
+  }
+  try{
+    const text=await file.text();
+    if(!text.trim())throw new Error("The selected FASTA file is empty.");
+    $("#sequenceInput").value=text;
+    clearPreviousResults();
+    setStatus("FASTA loaded locally · review the sequence, then tap Analyze Sequence.","success");
+  }catch(error){
+    setStatus(error instanceof Error?error.message:"Could not read the selected FASTA file.","error");
+  }finally{
+    $("#fastaFileInput").value="";
+  }
+}
 function init(){
-  $("#sampleButton").addEventListener("click",()=>loadSample("digest"));
-  document.querySelectorAll("[data-sample]").forEach(pill=>pill.addEventListener("click",()=>loadSample(pill.dataset.sample)));
+  $("#fastaUploadButton").addEventListener("click",()=>$("#fastaFileInput").click());
+  $("#fastaFileInput").addEventListener("change",event=>loadFastaFile(event.target.files?.[0]));
+  $("#sequenceInput").addEventListener("input",()=>{
+    clearPreviousResults();
+    setStatus("Sequence changed · tap Analyze Sequence to update results.");
+  });
   $("#analyzeButton").addEventListener("click",()=>runAnalysis());
   $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";setLanguage();});
   $("#themeToggle").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
@@ -195,11 +216,7 @@ function init(){
   $("#downloadReport").addEventListener("click",downloadLabReport);
   $("#enzymeSelect").innerHTML=ENZYMES.map(e=>`<option value="${e.name}">${e.name} · ${e.motif}</option>`).join("");
   $("#enzymeSelect").addEventListener("change",()=>{state.selectedEnzyme=$("#enzymeSelect").value;if(state.analysis)renderGel(state.analysis);});
-  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sequenceInput").value=SAMPLE;$("#sixFrameToggle").checked=state.sixFrame;registerServiceWorker();void runAnalysis({scroll:false});
+  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sixFrameToggle").checked=state.sixFrame;registerServiceWorker();
 }
-function loadSample(name){
-  $("#sequenceInput").value=SAMPLES[name]||SAMPLE;
-  document.querySelectorAll("[data-sample]").forEach(pill=>pill.classList.toggle("active",pill.dataset.sample===name));
-  setStatus("Sample loaded · ready to analyze.");void runAnalysis({scroll:false});
-}
+/* Initial state is intentionally empty; analysis starts only after an explicit user action. */
 init();
