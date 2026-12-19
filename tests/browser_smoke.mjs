@@ -73,13 +73,8 @@ try{
   await page.locator("#drawerClose").click();
   await page.waitForTimeout(320);
 
-  for(const tool of ["helix","mutation","expression"]){
-    await page.locator("#menuToggle").click();
-    await page.locator("#sideDrawer").waitFor({state:"visible"});
-    await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
-    await page.locator('[data-drawer-tool="'+tool+'"]').click();
-    await page.waitForFunction(name=>document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector('[data-tab="'+name+'"]')?.classList.contains("active"),tool,{timeout:5000}).catch(()=>{throw Error("Drawer shortcut did not select embedded lab tab: "+tool);});
-  }
+  const removedShortcuts=await page.locator("[data-drawer-tool]").count();
+  if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
 
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
