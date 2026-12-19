@@ -33,6 +33,12 @@ jobs:
         run: node scripts/verify_web_build.mjs
       - name: Run JavaScript unit tests
         run: npm run test:js
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Run headless browser smoke tests
+        run: npm run test:browser
       - name: Run Python reference tests
         run: python -m unittest discover -s tests -p "test_dna_core.py" -v
       - name: Run cross-language parity fixtures

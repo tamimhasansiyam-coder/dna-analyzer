@@ -29,7 +29,7 @@ function setStatus(message, kind=""){const el=$("#statusMessage");el.textContent
 function setLanguage(){
   document.documentElement.lang=state.language==="bn"?"bn":"en";
   document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n; if(words[state.language][key]) el.textContent=t(key);});
-  $("#languageToggle").textContent=state.language==="bn"?"EN":"বাংলা";
+  const languageToggle=$("#languageToggle");if(languageToggle){languageToggle.dataset.current=state.language;languageToggle.setAttribute("aria-label",state.language==="bn"?"Switch language to English":"Switch language to বাংলা");languageToggle.querySelectorAll("[data-lang-option]").forEach(option=>option.classList.toggle("active",option.dataset.langOption===state.language));}
   if(state.analysis) renderAll();
   dnaLab?.setLanguage(state.language);
 }
@@ -39,6 +39,7 @@ function setTheme(theme){
     ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
     : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>';
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#07111F":"#0A1526";
+  const themeToggle=$("#themeToggle");if(themeToggle){themeToggle.setAttribute("aria-pressed",String(theme==="dark"));themeToggle.setAttribute("aria-label",theme==="dark"?"Switch to light mode":"Switch to dark mode");const label=$("#themeModeLabel");if(label)label.textContent=theme==="dark"?"Dark mode":"Light mode";}
   dnaLab?.setTheme(theme);
 }
 function switchTab(name){
@@ -46,17 +47,18 @@ function switchTab(name){
   document.querySelectorAll(".tab-panel").forEach(panel=>{const active=panel.id==="tab-"+name;panel.classList.toggle("active",active);panel.hidden=!active;});
   disposeIndicator?.();disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
 }
+function ensureDNALab(){if(!dnaLab)dnaLab=createDNALab({root:$("#dnaLabWorkspace"),getLanguage:()=>state.language,getTheme:()=>document.body.dataset.theme,onBack:()=>switchWorkspace("analyzer")});return dnaLab;}
 function switchWorkspace(name){
   const lab=name==="lab", nodes=["#analyzerInput","#resultsEmpty","#results","#printReport"].map(selector=>$(selector)).filter(Boolean);
   if(lab){
     if(!analyzerVisibility)analyzerVisibility=nodes.map(el=>({el,hidden:el.hidden}));
     nodes.forEach(el=>el.hidden=true);
-    $("#dnaLabWorkspace").hidden=false;dnaLab?.activate();
+    $("#dnaLabWorkspace").hidden=false;ensureDNALab().activate();
   }else{
     $("#dnaLabWorkspace").hidden=true;dnaLab?.deactivate();
     if(analyzerVisibility){analyzerVisibility.forEach(item=>item.el.hidden=item.hidden);analyzerVisibility=null;}
   }
-  $("#dnaLabToggle").setAttribute("aria-pressed",String(lab));
+  const labToggle=$("#dnaLabToggle");if(labToggle)labToggle.setAttribute("aria-pressed",String(lab));
 }
 function summaryHighlights(a){
   const gcLabel=a.gc>=50?(state.language==="bn"?"GC বেশি":"GC-rich"):(state.language==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
@@ -217,26 +219,24 @@ async function loadFastaFile(file){
   }
 }
 function init(){
-  $("#fastaUploadButton").addEventListener("click",()=>$("#fastaFileInput").click());
-  $("#fastaFileInput").addEventListener("change",event=>loadFastaFile(event.target.files?.[0]));
-  $("#sequenceInput").addEventListener("input",()=>{
-    clearPreviousResults();
-    setStatus("Sequence changed · tap Analyze Sequence to update results.");
-  });
-  $("#analyzeButton").addEventListener("click",()=>runAnalysis());
-  dnaLab = createDNALab({root:$("#dnaLabWorkspace"),getLanguage:()=>state.language,getTheme:()=>document.body.dataset.theme,onBack:()=>switchWorkspace("analyzer")});
-  $("#dnaLabToggle").addEventListener("click",()=>switchWorkspace($("#dnaLabWorkspace").hidden?"lab":"analyzer"));
-  $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";setLanguage();});
-  $("#themeToggle").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
-  $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});
-  $("#oneLetter").addEventListener("click",()=>{state.proteinFormat="one";if(state.analysis)renderProtein(state.analysis);});
-  $("#threeLetter").addEventListener("click",()=>{state.proteinFormat="three";if(state.analysis)renderProtein(state.analysis);});
-  $("#sixFrameToggle").addEventListener("change",e=>{state.sixFrame=e.target.checked;});
-  $("#copySummary").addEventListener("click",async()=>{const ok=await copyText($("#summaryText").textContent,{onSuccess:()=>showToast(state.language==="bn"?"সামারি কপি হয়েছে।":"Summary copied."),onError:()=>showToast("Could not copy summary.")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
-  $("#downloadReport").addEventListener("click",downloadLabReport);
-  $("#enzymeSelect").innerHTML=ENZYMES.map(e=>`<option value="${e.name}">${e.name} · ${e.motif}</option>`).join("");
-  $("#enzymeSelect").addEventListener("change",()=>{state.selectedEnzyme=$("#enzymeSelect").value;if(state.analysis)renderGel(state.analysis);});
-  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sixFrameToggle").checked=state.sixFrame;registerServiceWorker();
+ const drawer=$("#sideDrawer"),backdrop=$("#drawerBackdrop"),menu=$("#menuToggle");
+ const openDrawer=()=>{drawer.hidden=false;backdrop.hidden=false;drawer.inert=false;drawer.setAttribute("aria-hidden","false");document.body.classList.add("drawer-open");menu.setAttribute("aria-expanded","true");menu.setAttribute("aria-label","Close menu");$("#drawerClose").focus();};
+ const closeDrawer=()=>{document.body.classList.remove("drawer-open");drawer.setAttribute("aria-hidden","true");drawer.inert=true;menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu");window.setTimeout(()=>{if(!document.body.classList.contains("drawer-open")){drawer.hidden=true;backdrop.hidden=true;}},260);};
+ menu.addEventListener("click",()=>document.body.classList.contains("drawer-open")?closeDrawer():openDrawer());$("#drawerClose").addEventListener("click",closeDrawer);backdrop.addEventListener("click",closeDrawer);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("drawer-open")){closeDrawer();menu.focus();}});
+ $("#drawerAnalyzer").addEventListener("click",()=>{closeDrawer();switchWorkspace("analyzer");});
+ $("#dnaLabToggle").addEventListener("click",()=>{closeDrawer();try{switchWorkspace("lab");}catch(error){console.error("DNA Lab initialization failed:",error);setStatus("DNA Lab could not start. Please reload the page.","error");}});
+ drawer.querySelectorAll("[data-drawer-tool]").forEach(button=>button.addEventListener("click",()=>{closeDrawer();try{switchWorkspace("lab");ensureDNALab().setTool(button.dataset.drawerTool);}catch(error){console.error("DNA Lab tool initialization failed:",error);setStatus("DNA Lab could not start. Please reload the page.","error");}}));
+ $("#fastaUploadButton").addEventListener("click",()=>$("#fastaFileInput").click());$("#fastaFileInput").addEventListener("change",e=>loadFastaFile(e.target.files?.[0]));
+ $("#sequenceInput").addEventListener("input",()=>{clearPreviousResults();setStatus("Sequence changed · tap Analyze Sequence to update results.");});$("#analyzeButton").addEventListener("click",()=>runAnalysis());
+ // Global listeners are attached before optional visualization initialization.
+ $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";setLanguage();});$("#themeToggle").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
+ $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});
+ $("#oneLetter").addEventListener("click",()=>{state.proteinFormat="one";if(state.analysis)renderProtein(state.analysis);});$("#threeLetter").addEventListener("click",()=>{state.proteinFormat="three";if(state.analysis)renderProtein(state.analysis);});
+ $("#sixFrameToggle").addEventListener("change",e=>{state.sixFrame=e.target.checked;});
+ $("#copySummary").addEventListener("click",async()=>{const ok=await copyText($("#summaryText").textContent,{onSuccess:()=>showToast(state.language==="bn"?"সামারি কপি হয়েছে।":"Summary copied."),onError:()=>showToast("Could not copy summary.")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
+ $("#downloadReport").addEventListener("click",downloadLabReport);$("#enzymeSelect").innerHTML=ENZYMES.map(e=>`<option value="${e.name}">${e.name} · ${e.motif}</option>`).join("");$("#enzymeSelect").addEventListener("change",()=>{state.selectedEnzyme=$("#enzymeSelect").value;if(state.analysis)renderGel(state.analysis);});
+ disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sixFrameToggle").checked=state.sixFrame;registerServiceWorker();window.__dnaAnalyzerReady=true;
 }
 /* Initial state is intentionally empty; analysis starts only after an explicit user action. */
 init();

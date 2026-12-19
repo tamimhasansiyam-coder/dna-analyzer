@@ -302,5 +302,5 @@ export function createDNALab(options){
   if(initialMutation){q("#mutationReference").value=initialMutation.reference;q("#mutationSample").value=initialMutation.sample;}
   const max=Math.max(0,normalizeDNA(q("#helixSequence").value).length-12);q("#helixOffset").max=max;
   setLanguage();setTool("helix");
-  return {setLanguage, setTheme:()=>{drawHelix();drawExpression();},activate,deactivate};
+  return {setLanguage, setTheme:()=>{drawHelix();drawExpression();},setTool,activate,deactivate};
 }
