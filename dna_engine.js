@@ -361,6 +361,10 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     throw new TypeError("A completed analysis object is required.");
   }
   const bn = language === "bn";
+  const isRNA = analysis.mode === "RNA";
+  const startCodon = isRNA ? "AUG" : "ATG";
+  const stopCodons = isRNA ? new Set(["UAA", "UAG", "UGA"]) : STOP_CODONS;
+  const lengthUnit = isRNA ? "nt" : "bp";
   const gc = Number(analysis.gc);
   const gcLabel = !Number.isFinite(gc)
     ? (bn ? "তথ্য নেই" : "Unavailable")
@@ -381,7 +385,7 @@ export function generateSummary(analysis, { language = "en" } = {}) {
 
   const lines = bn ? [
     `সিকোয়েন্স: ${analysis.header || "Unnamed Sequence"}`,
-    `দৈর্ঘ্য: ${analysis.length} bp`,
+    `দৈর্ঘ্য: ${analysis.length} ${lengthUnit}`,
     `GC content: ${Number.isFinite(gc) ? gc.toFixed(2) + "%" : "N/A"} (${gcLabel})`,
     `Ambiguous IUPAC base: ${analysis.ambiguousCount ?? 0}`,
     `আনুমানিক Tm: ${Number.isFinite(analysis.tm) ? analysis.tm.toFixed(2) + " °C" : "N/A"}`,
@@ -389,14 +393,14 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     largest
       ? `বৃহত্তম ORF: Frame ${largest.frame}, ${largest.aaLen} aa, ${largest.mwAvailable === false ? "MW unavailable" : (largest.mwKDa?.toFixed(3) ?? "N/A") + " kDa"}`
       : "সম্পূর্ণ ATG-to-stop ORF পাওয়া যায়নি।",
-    `শুরুতে ATG: ${analysis.sequence?.startsWith("ATG") ? "হ্যাঁ" : "না"}`,
-    `শেষে in-frame stop: ${analysis.sequence?.length % 3 === 0 && STOP_CODONS.has(analysis.sequence?.slice(-3)) ? "হ্যাঁ" : "না"}`,
+    `শুরুতে ${startCodon}: ${analysis.sequence?.startsWith(startCodon) ? "হ্যাঁ" : "না"}`,
+    `শেষে in-frame stop: ${analysis.sequence?.length % 3 === 0 && stopCodons.has(analysis.sequence?.slice(-3)) ? "হ্যাঁ" : "না"}`,
     `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "পাওয়া যায়নি"}`,
     `Frame +1 protein MW: ${massText}`,
     "নোট: Tm একটি আনুমানিক হিসাব; sequence context, salt ও strand concentration বিবেচিত নয়।"
   ] : [
     `Sequence: ${analysis.header || "Unnamed Sequence"}`,
-    `Length: ${analysis.length} bp`,
+    `Length: ${analysis.length} ${lengthUnit}`,
     `GC content: ${Number.isFinite(gc) ? gc.toFixed(2) + "%" : "N/A"} (${gcLabel})`,
     `Ambiguous IUPAC bases: ${analysis.ambiguousCount ?? 0}`,
     `Estimated Tm: ${Number.isFinite(analysis.tm) ? analysis.tm.toFixed(2) + " °C" : "N/A"}`,
@@ -404,8 +408,8 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     largest
       ? `Largest ORF: Frame ${largest.frame}, ${largest.aaLen} aa, ${largest.mwAvailable === false ? "MW unavailable" : (largest.mwKDa?.toFixed(3) ?? "N/A") + " kDa"}`
       : "No complete ATG-to-stop ORF found.",
-    `Starts with ATG: ${analysis.sequence?.startsWith("ATG") ? "Yes" : "No"}`,
-    `Ends with in-frame stop: ${analysis.sequence?.length % 3 === 0 && STOP_CODONS.has(analysis.sequence?.slice(-3)) ? "Yes" : "No"}`,
+    `Starts with ${startCodon}: ${analysis.sequence?.startsWith(startCodon) ? "Yes" : "No"}`,
+    `Ends with in-frame stop: ${analysis.sequence?.length % 3 === 0 && stopCodons.has(analysis.sequence?.slice(-3)) ? "Yes" : "No"}`,
     `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "None found"}`,
     `Frame +1 protein MW: ${massText}`,
     "Note: GC status is a descriptive heuristic; Tm is an estimate and sequence context, salt and strand concentration are not modeled."
