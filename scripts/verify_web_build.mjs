@@ -82,7 +82,7 @@ const visualChecks = [
   ["helix sequence uses iterable array mapping", lab.includes("const points=[...windowSeq].map(") && !lab.includes("const points=windowSeq.map(")],
   ["hamburger icon has explicit high-contrast stroke", html.includes('stroke="#E8F4F8"') && css.includes("color:#E8F4F8")],
   ["drawer safe-area top padding is at least 20px", css.includes("padding:max(20px,env(safe-area-inset-top))")],
-  ["RNA splicing and translation layout polish", lab.includes('drawBracket(e2,x1-12,h*.25,text("exon2")') && lab.includes('label(text("premRNA"),w*.5,h*.70') && lab.includes("chainY=y-68")],
+  ["RNA splicing and translation layout polish", lab.includes('drawBracket(e2,x1-12,h*.25,text("exon2")') && lab.includes('label(text("premRNA"),w*.5,h*.70') && !lab.includes('label(text("premRNA")+" · 21 nt"') && lab.includes("sy=h*.75") && lab.includes('label(text("mature")+" · 15 nt",w*.5,h*.83') && lab.includes("chainY=y-68")],
   ["dark radial canvas", labCss.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)") && lab.includes("#0F2138")],
   ["single horizontal alignment scroller", labCss.includes(".lab-align-scroll{") && labCss.includes("overflow-x:auto") && lab.includes("lab-align-scroll")],
   ["codon amino-acid pills", labCss.includes(".lab-aa-pill.changed") && lab.includes("lab-aa-pill")],
