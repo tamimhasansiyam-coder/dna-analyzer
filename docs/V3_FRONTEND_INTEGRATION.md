@@ -17,6 +17,7 @@ The build copies `web/*` and the repository-root `dna_engine.js` into `dist/`. D
 ### Implemented UI
 
 - Responsive, SafeArea-aware mobile-first header and layout.
+- Approved user-supplied squircle DNA logo at `web/assets/logo.svg`, used in the header and as the SVG favicon.
 - Light/dark theme toggle and EN/বাংলা interface/summary.
 - Local-only FASTA/sequence input and analysis using `analyzeDNA()`.
 - Smart Summary powered by `generateSummary()`, including copy action.
@@ -28,7 +29,7 @@ The build copies `web/*` and the repository-root `dna_engine.js` into `dist/`. D
 
 ## Explicit limitations / pending items
 
-1. **Exact user logo is pending.** The inline DNA mark in the current header is a temporary generic mark, not the exact original squircle `logo.svg`. PR #3's `assets/brand/dna-analyzer.svg` is a documented draft and must not be treated as the approved original. Replace the temporary mark only after the exact SVG source is available in the implementation context.
+1. The approved logo source supplied in this session is now committed as `web/assets/logo.svg`; the temporary inline DNA mark has been removed from the header.
 2. The earlier user-supplied complete `theme.css`, `animations.css`, and `ui_animations.js` source text was not recoverable in this implementation context. The current files are fresh implementations matching the described design tokens and behavior, not byte-for-byte copies of those earlier snippets.
 3. The virtual gel is a schematic, not an experimental electrophoresis prediction. Cleavage positions use canonical cut offsets for the eight listed enzymes; sequence-specific methylation, star activity, buffer conditions, and partial digestion are not modeled.
 4. Tm remains an approximation inherited from the scientific engine. No clinical or diagnostic use is supported.
