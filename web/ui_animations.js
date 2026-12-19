@@ -82,3 +82,17 @@ export async function copyText(text, { onSuccess, onError } = {}) {
     onSuccess?.(); return true;
   } catch (error) { onError?.(error); return false; }
 }
+
+export function animateDonut(element, duration = 700) {
+  if (!element || typeof element.getTotalLength !== "function") return;
+  const reduce = reducedMotion();
+  let length = 0;
+  try { length = element.getTotalLength(); } catch { return; }
+  if (!Number.isFinite(length) || length <= 0) return;
+  element.style.strokeDasharray = String(length);
+  element.style.strokeDashoffset = String(length);
+  if (reduce || typeof requestAnimationFrame !== "function") { element.style.strokeDashoffset = "0"; return; }
+  const start = performance.now();
+  const step = now => { const progress = Math.min(1, Math.max(0, (now-start)/duration)); const eased=1-Math.pow(1-progress,3); element.style.strokeDashoffset=String(length*(1-eased)); if(progress<1)requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
