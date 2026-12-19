@@ -1,3 +1,4 @@
+import { validateSequence } from "../dna_engine.js";
 const CODONS = {
   TTT:"Phe",TTC:"Phe",TTA:"Leu",TTG:"Leu",TCT:"Ser",TCC:"Ser",TCA:"Ser",TCG:"Ser",TAT:"Tyr",TAC:"Tyr",TAA:"STOP",TAG:"STOP",TGT:"Cys",TGC:"Cys",TGA:"STOP",TGG:"Trp",
   CTT:"Leu",CTC:"Leu",CTA:"Leu",CTG:"Leu",CCT:"Pro",CCC:"Pro",CCA:"Pro",CCG:"Pro",CAT:"His",CAC:"His",CAA:"Gln",CAG:"Gln",CGT:"Arg",CGC:"Arg",CGA:"Arg",CGG:"Arg",
@@ -23,7 +24,10 @@ const TEXT = {
   en:{back:"← Analyzer",title:"DNA Lab Workspace",intro:"Interactive visual models for DNA structure, mutation and gene expression.",helix:"Rotating DNA helix",mutation:"Mutation & alignment",expression:"Gene expression",sequence:"DNA sequence (5′ → 3′)",offset:"12-bp window start",twist:"Helix twist",play:"Play",pause:"Pause",windowGC:"Window GC%",windowHB:"Window H-bonds",windowLength:"Window length",fullGC:"Full-sequence GC%",fullHB:"Full-sequence H-bonds",fullLength:"Full sequence",windowNote:"Window metrics describe only the 12 base pairs currently drawn. Full-sequence metrics describe the complete input sequence.",preset:"Variant preset",reference:"Reference DNA",sample:"Sample DNA",compare:"Compare variants",variant:"Variant classification",changed:"Changed bases",aaChange:"Frame +1 translation",alignment:"Global alignment (Needleman–Wunsch)",alignmentNote:"The nucleotide rows are a true global alignment with gap columns, not a same-index comparison. Frame +1 amino-acid differences are counted positionally, not by protein alignment; downstream counts after indels are descriptive only.",exon1:"Exon 1",intron:"Intron",exon2:"Exon 2",pre:"Pre-mRNA",mature:"Mature mRNA",protein:"Protein",stage:"Stage",transcription:"Transcription",splicing:"RNA splicing",translation:"Translation",speed:"Speed",progress:"Progress",preLength:"Pre-mRNA length",matureLength:"Mature mRNA length",aaCount:"Amino acids before STOP",modelNote:"One consistent transcript is used at every stage: 6 nt + 6 nt + 9 nt = 21 nt pre-mRNA; removing the 6-nt intron yields 15 nt mature mRNA.",stage1:"RNA polymerase transcribes all three regions into pre-mRNA.",stage2:"The complete 6-nt intron is removed; Exon 1 and Exon 2 are joined.",stage3:"The ribosome reads mature mRNA in codons and terminates at UAG.",educational:"Educational model only · not for clinical decisions",nucleus:"NUCLEUS",cytoplasm:"CYTOPLASM",premRNA:"pre-mRNA · 21 nt",intronExcised:"intron excised",ribosome:"RIBOSOME",editTarget:"Edit target",position:"Base position",replacement:"Replacement base",substitute:"Substitute",insert:"Insert",delete:"Delete",lengthChange:"Length change",transcriptIntegrity:"Transcript integrity",expressionMetrics:"Expression metrics",refFrame:"Reference · Frame +1",sampleFrame:"Sample · Frame +1",aaDiff:"Frame +1 AA differences (positional)",refShort:"REF",sampleShort:"SAMPLE",alignmentLimit:"Showing first",alignmentColumns:"alignment columns",noAAChange:"No Frame +1 amino-acid substitution detected",frameAltered:"Reading frame altered by indel"},
   bn:{back:"← Analyzer",title:"DNA Lab Workspace",intro:"DNA structure, mutation এবং gene expression-এর interactive visual model.",helix:"Rotating DNA helix",mutation:"Mutation ও alignment",expression:"Gene expression",sequence:"DNA sequence (5′ → 3′)",offset:"১২-bp window শুরু",twist:"Helix twist",play:"চালু",pause:"থামান",windowGC:"Window GC%",windowHB:"Window H-bonds",windowLength:"Window length",fullGC:"সম্পূর্ণ sequence GC%",fullHB:"সম্পূর্ণ H-bonds",fullLength:"সম্পূর্ণ sequence",windowNote:"Window metrics শুধু বর্তমানে আঁকা ১২টি base pair-এর জন্য। Full-sequence metrics সম্পূর্ণ input sequence-এর জন্য।",preset:"Variant preset",reference:"Reference DNA",sample:"Sample DNA",compare:"Variant তুলনা",variant:"Variant classification",changed:"পরিবর্তিত base",aaChange:"Frame +1 translation",alignment:"Global alignment (Needleman–Wunsch)",alignmentNote:"Nucleotide row-তে gap column-সহ true global alignment দেখানো হয়; একই index ধরে তুলনা নয়। Frame +1 amino-acid difference positional count, protein alignment নয়; indel-এর পরের count কেবল বর্ণনামূলক।",exon1:"Exon 1",intron:"Intron",exon2:"Exon 2",pre:"Pre-mRNA",mature:"Mature mRNA",protein:"Protein",stage:"ধাপ",transcription:"Transcription",splicing:"RNA splicing",translation:"Translation",speed:"গতি",progress:"অগ্রগতি",preLength:"Pre-mRNA length",matureLength:"Mature mRNA length",aaCount:"STOP-এর আগে amino acid",modelNote:"একই transcript সব ধাপে ব্যবহৃত: ৬ nt + ৬ nt + ৯ nt = ২১ nt pre-mRNA; ৬-nt intron বাদে ১৫ nt mature mRNA।",stage1:"RNA polymerase তিনটি region transcribe করে pre-mRNA তৈরি করে।",stage2:"সম্পূর্ণ ৬-nt intron বাদ যায়; Exon 1 ও Exon 2 যুক্ত হয়।",stage3:"Ribosome mature mRNA-কে codon ধরে পড়ে এবং UAG-এ থামে।",educational:"শুধু শিক্ষামূলক মডেল · চিকিৎসা সিদ্ধান্তের জন্য নয়",nucleus:"কোষকেন্দ্র",cytoplasm:"সাইটোপ্লাজম",premRNA:"pre-mRNA · ২১ nt",intronExcised:"intron অপসারিত",ribosome:"রাইবোসোম",editTarget:"সম্পাদনার লক্ষ্য",position:"Base position",replacement:"Replacement base",substitute:"পরিবর্তন",insert:"Insert",delete:"Delete",lengthChange:"দৈর্ঘ্য পরিবর্তন",transcriptIntegrity:"Transcript-এর অখণ্ডতা",expressionMetrics:"Gene expression metrics",refFrame:"Reference · Frame +1",sampleFrame:"Sample · Frame +1",aaDiff:"Frame +1 AA differences (positional)",refShort:"REF",sampleShort:"SAMPLE",alignmentLimit:"প্রথম",alignmentColumns:"alignment column দেখানো হচ্ছে",noAAChange:"Frame +1-এ amino-acid পরিবর্তন নেই",frameAltered:"Indel-এর কারণে reading frame পরিবর্তিত"}
 };
-export function normalizeDNA(value){return String(value||"").toUpperCase().replace(/[^ATGC]/g,"");}
+export function validateDNASequence(value,{language="en",field="DNA"}={}){
+  return validateSequence(value,{mode:"DNA",language});
+}
+export function normalizeDNA(value,options={}){return validateDNASequence(value,options);}
 export function translateDNAFrame1(value){
   const dna=normalizeDNA(value), codons=[], aminoAcids=[];
   for(let i=0;i+2<dna.length;i+=3){const codon=dna.slice(i,i+3),aa=CODONS[codon]||"Xaa";codons.push(codon);if(aa==="STOP"){codons[codons.length-1]=codon;break;}aminoAcids.push(aa);}
@@ -90,7 +94,7 @@ export function createDNALab(options){
   }
   function drawHelix(){
     const canvas=q("#helixCanvas");if(!canvas)return;
-    const size=canvasSize(canvas),ctx=size.ctx,w=size.w,h=size.h,dna=normalizeDNA(q("#helixSequence").value),windowSeq=dna.slice(helixOffset,helixOffset+12);
+    let dna;try{dna=validateDNASequence(q("#helixSequence").value,{language:lang(),field:"Helix DNA"});}catch(error){const size=canvasSize(canvas);size.ctx.clearRect(0,0,size.w,size.h);["#helixWindowGC","#helixWindowHB","#helixWindowLength","#helixFullGC","#helixFullHB","#helixFullLength"].forEach(selector=>{if(q(selector))q(selector).textContent="—";});let notice=q("#helixValidationError");if(!notice){notice=document.createElement("p");notice.id="helixValidationError";notice.className="lab-validation-error";q("#helixSequence").insertAdjacentElement("afterend",notice);}notice.textContent=error.message;return;}const size=canvasSize(canvas),ctx=size.ctx,w=size.w,h=size.h,windowSeq=dna.slice(helixOffset,helixOffset+12);
     ctx.clearRect(0,0,w,h);stageBackground(ctx,w,h);
     const x0=34,x1=w-34,span=Math.max(1,x1-x0),dx=windowSeq.length>1?span/(windowSeq.length-1):0;
     const cy=h*.5,amp=Math.min(65,h*.27),rad=twist*Math.PI/180;
@@ -197,8 +201,8 @@ export function createDNALab(options){
   }
   function renderMutation(){
     let result;
-    try{result=classifyMutation(q("#mutationReference").value,q("#mutationSample").value);}
-    catch(error){q("#mutationType").textContent="Limit";q("#mutationAA").textContent=error.message;q("#mutationAlignment").textContent="";return;}
+    try{validateDNASequence(q("#mutationReference").value,{language:lang(),field:"Reference DNA"});validateDNASequence(q("#mutationSample").value,{language:lang(),field:"Sample DNA"});result=classifyMutation(q("#mutationReference").value,q("#mutationSample").value);q("#mutationValidationError")?.remove();}
+    catch(error){q("#mutationType").textContent=lang()==="bn"?"ইনপুট ত্রুটি":"Input error";q("#mutationDelta").textContent="—";q("#mutationBases").textContent="—";q("#mutationAAChanges").textContent="—";q("#mutationAA").textContent=error.message;q("#mutationAlignment").textContent="";q("#mutationReferenceAA").textContent="—";q("#mutationSampleAA").textContent="—";let notice=q("#mutationValidationError");if(!notice){notice=document.createElement("p");notice.id="mutationValidationError";notice.className="lab-validation-error";q("#mutationCompare").insertAdjacentElement("afterend",notice);}notice.textContent=error.message;return;}
     q("#mutationType").textContent=result.type;
     q("#mutationDelta").textContent=(result.delta>0?"+":"")+result.delta+" nt";
     q("#mutationBases").textContent=String(result.changedBases);q("#mutationAAChanges").textContent=String(result.aaDifferences??0);
@@ -239,7 +243,10 @@ export function createDNALab(options){
   }
   function applyMutationEdit(kind){
     const target=q("#mutationEditTarget").value==="reference"?q("#mutationReference"):q("#mutationSample");
-    const sequence=normalizeDNA(target.value),position=Math.max(1,Math.min(sequence.length,Number(q("#mutationEditPosition").value)||1)),base=q("#mutationEditBase").value;
+    let sequence;
+    try{sequence=validateDNASequence(target.value,{language:lang(),field:q("#mutationEditTarget").value==="reference"?"Reference DNA":"Sample DNA"});}
+    catch{renderMutation();return;}
+    const position=Math.max(1,Math.min(sequence.length,Number(q("#mutationEditPosition").value)||1)),base=q("#mutationEditBase").value;
     if(kind==="substitute"&&sequence.length)target.value=sequence.slice(0,position-1)+base+sequence.slice(position);
     if(kind==="insert")target.value=sequence.slice(0,position)+base+sequence.slice(position);
     if(kind==="delete"&&sequence.length)target.value=sequence.slice(0,position-1)+sequence.slice(position);
@@ -281,7 +288,7 @@ export function createDNALab(options){
   root.querySelectorAll("[data-lab-tab]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.labTab)));
   q("#labBack").addEventListener("click",()=>options.onBack?.());
   q("#helixPreset").addEventListener("change",e=>{const preset=HELIX_PRESETS[e.target.value];if(preset)q("#helixSequence").value=preset;helixOffset=0;const max=Math.max(0,normalizeDNA(q("#helixSequence").value).length-12);q("#helixOffset").max=max;q("#helixOffset").value=0;drawHelix();});
-  q("#helixSequence").addEventListener("input",()=>{q("#helixPreset").value="custom";helixOffset=0;const max=Math.max(0,normalizeDNA(q("#helixSequence").value).length-12);q("#helixOffset").max=max;q("#helixOffset").value=0;drawHelix();});
+  q("#helixSequence").addEventListener("input",()=>{q("#helixPreset").value="custom";helixOffset=0;try{const sequence=validateDNASequence(q("#helixSequence").value,{language:lang(),field:"Helix DNA"});const max=Math.max(0,sequence.length-12);q("#helixOffset").max=max;q("#helixOffset").value=0;drawHelix();q("#helixValidationError")?.remove();}catch(error){let el=q("#helixValidationError");if(!el){el=document.createElement("p");el.id="helixValidationError";el.className="lab-validation-error";q("#helixSequence").insertAdjacentElement("afterend",el);}el.textContent=error.message;q("#helixWindowGC").textContent="—";q("#helixWindowHB").textContent="—";q("#helixWindowLength").textContent="—";q("#helixFullGC").textContent="—";q("#helixFullHB").textContent="—";q("#helixFullLength").textContent="—";}});
   q("#helixOffset").addEventListener("input",e=>{helixOffset=Number(e.target.value);drawHelix();});
   q("#helixTwist").addEventListener("input",e=>{twist=Number(e.target.value);q("#helixTwistValue").textContent=twist.toFixed(1)+"°";drawHelix();});
   q("#helixPlay").addEventListener("click",()=>{helixPlaying=!helixPlaying;q("#helixPlay").textContent=text(helixPlaying?"pause":"play");startHelix();});
@@ -290,7 +297,7 @@ export function createDNALab(options){
   q("#mutationSubstitute").addEventListener("click",()=>applyMutationEdit("substitute"));
   q("#mutationInsert").addEventListener("click",()=>applyMutationEdit("insert"));
   q("#mutationDelete").addEventListener("click",()=>applyMutationEdit("delete"));
-  q("#mutationReference").addEventListener("input",renderMutation);q("#mutationSample").addEventListener("input",renderMutation);
+  q("#mutationReference").addEventListener("input",()=>{q("#mutationPreset").value="custom";renderMutation();});q("#mutationSample").addEventListener("input",()=>{q("#mutationPreset").value="custom";renderMutation();});
   root.querySelectorAll("[data-stage]").forEach(b=>b.addEventListener("click",()=>setExpressionStage(Number(b.dataset.stage))));
   q("#expressionPlay").addEventListener("click",()=>{expressionPlaying=!expressionPlaying;q("#expressionPlay").textContent=text(expressionPlaying?"pause":"play");startExpression();});
   q("#expressionSpeed").addEventListener("input",e=>{expressionSpeed=Number(e.target.value);q("#expressionSpeedValue").textContent=expressionSpeed.toFixed(1)+"×";});

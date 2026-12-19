@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA Analyzer — Interactive Lab Simulators (EN / বাংলা)</title>
+  <style>
+    :root {
+      --bg: #070e1a;
+      --surface: #0f1929;
+      --surface-alt: #162236;
+      --border: #243550;
+      --text: #f1f5f9;
+      --muted: #93a7c2;
+      --teal: #00d0e6;
+      --teal-dark: #009bb0;
+      --navy-card: #0a1526;
+      --a-col: #12b981;
+      --t-col: #f97316;
+      --c-col: #2f81f7;
+      --g-col: #ec4899;
+      --danger: #f43f5e;
+      --amber: #f59e0b;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "Inter", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px 10px 30px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand svg { width: 36px; height: 36px; flex-shrink: 0; }
+    .brand h1 { font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand p { font-size: 0.72rem; color: var(--muted); }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .lang-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .lang-switch button.active {
+      background: var(--teal);
+      color: #04101f;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #009fb3, #00d4eb);
+      color: #04101f;
+    }
+
+    .panel { display: none; flex-direction: column; gap: 12px; }
+    .panel.active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .card-pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.78rem;
+      color: #dbe4f0;
+    }
+
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 235px;
+      background: radial-gradient(circle at 50% 48%, #1b2840 0%, #0e1625 100%);
+    }
+
+    .stage canvas { width: 100%; height: 100%; display: block; }
+
+    .play-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 25, 41, 0.86);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-alt);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .metric { padding: 11px 8px; text-align: center; }
+    .metric + .metric { border-left: 1px solid rgba(255, 255, 255, 0.06); }
+    .metric-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+    .metric-val { font-size: 0.96rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+
+    label.field { display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 5px; }
+
+    input[type="text"], select {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    input[type="text"].mono {
+      font-family: var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0, 208, 230, 0.16);
+    }
+
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      flex: 1; height: 5px; border-radius: 999px; background: #2c3e59; outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #9ceeff; border: 2px solid #0a1526; cursor: pointer;
+    }
+    .val-badge { font-family: var(--mono); font-size: 0.82rem; font-weight: 700; min-width: 48px; text-align: right; }
+
+    /* Mutation Alignment View */
+    .align-scroll { overflow-x: auto; padding: 14px 12px; background: #0b1424; }
+    .align-grid { display: inline-flex; flex-direction: column; gap: 6px; min-width: 100%; }
+    .aa-row, .base-row { display: flex; align-items: center; gap: 4px; }
+    .row-tag {
+      width: 68px; flex-shrink: 0; font-size: 0.68rem; font-weight: 700; color: var(--muted); text-align: right; padding-right: 4px;
+    }
+    .codon-group { display: flex; flex-direction: column; gap: 2px; border-radius: 6px; padding: 1px; }
+    .aa-pill {
+      height: 22px; min-width: 58px; display: flex; align-items: center; justify-content: center;
+      border-radius: 6px; font-size: 0.68rem; font-weight: 800; background: #1c2940; color: #dbeafe;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .aa-pill.diff { background: rgba(245, 158, 11, 0.25); color: #fde68a; border-color: #f59e0b; }
+    .aa-pill.stop { background: rgba(244, 63, 94, 0.28); color: #fecdd3; border-color: #f43f5e; }
+    .base-cell {
+      width: 18px; height: 34px; border-radius: 5px; border: 1.5px solid transparent;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 800; color: #fff; cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .base-cell:hover { transform: scale(1.1); }
+    .base-cell.selected { border-color: #ffffff; box-shadow: 0 0 0 2px #00d0e6; transform: scale(1.12); z-index: 2; }
+    .base-cell.empty { background: #1e293b; color: #64748b; }
+    .base-cell.diff-ring { box-shadow: 0 0 0 1.5px #f59e0b; }
+
+    .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .seg button, .action-btns button {
+      border: 1px solid var(--border); background: var(--surface-alt); color: #cbd5e1;
+      font-family: inherit; font-size: 0.78rem; font-weight: 700; padding: 8px 10px;
+      border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    }
+    .seg button.active { background: var(--teal); color: #04101f; border-color: var(--teal); }
+    .action-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .action-btns button:hover { border-color: var(--teal); color: #fff; }
+    .mut-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border);
+      font-size: 0.76rem; font-weight: 600;
+    }
+    .pill-tag { font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(0,208,230,0.18); color: #7df2fc; }
+
+    /* The embedded Lab inherits the single global app appearance setting. */
+    :root[data-theme="light"] { color-scheme: light; --bg:#f3f7fa; --surface:#fff; --surface-alt:#f7fafc; --border:#dce5ec; --text:#102033; --muted:#63758a; --navy-card:#fff; }
+    :root[data-theme="light"] body { background:var(--bg); color:var(--text); }
+    :root[data-theme="light"] .tabs,:root[data-theme="light"] .card { background:var(--surface); border-color:var(--border); }
+    :root[data-theme="light"] .legend { color:#42566c; border-bottom-color:#e5edf2; }
+    :root[data-theme="light"] .stage { background:radial-gradient(circle at 50% 48%,#dce8f0 0%,#eef3f7 100%); }
+    :root[data-theme="light"] .play-btn { background:rgba(255,255,255,.94); border-color:#cbd8e2; color:#102033; }
+    :root[data-theme="light"] .metrics { background:#edf3f7; border-color:#dce5ec; }
+    :root[data-theme="light"] .metric + .metric { border-left-color:#dce5ec; }
+    :root[data-theme="light"] .metric-label { color:#63758a; }
+    :root[data-theme="light"] .metric-val { color:#102033; }
+    :root[data-theme="light"] label.field { color:#34495e; }
+    :root[data-theme="light"] input[type="text"],:root[data-theme="light"] select { background:#fff; border-color:#cbd8e2; color:#102033; }
+    :root[data-theme="light"] input[type="range"] { background:#c5d2dd; }
+    :root[data-theme="light"] input[type="range"]::-webkit-slider-thumb { border-color:#fff; }
+    :root[data-theme="light"] .align-scroll { background:#edf3f7; }
+    :root[data-theme="light"] .aa-pill { background:#e6edf3; color:#24384c; border-color:#cbd8e2; }
+    :root[data-theme="light"] .aa-pill.diff { background:#fff0cf; color:#82520a; border-color:#e7a52d; }
+    :root[data-theme="light"] .aa-pill.stop { background:#ffe2e7; color:#a51f3a; border-color:#e65b72; }
+    :root[data-theme="light"] .row-tag { color:#63758a; }
+    :root[data-theme="light"] .base-cell.empty { background:#dce5ec; color:#62758a; }
+    :root[data-theme="light"] .seg button,:root[data-theme="light"] .action-btns button { background:#f7fafc; border-color:#cbd8e2; color:#34495e; }
+    :root[data-theme="light"] .action-btns button:hover { color:#102033; }
+    :root[data-theme="light"] .mut-banner { background:#f7fafc; border-color:#dce5ec; color:#34495e; }
+    :root[data-theme="light"] .pill-tag { background:#d9f5f7; color:#006b78; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Main Module Tabs -->
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="helix" data-i18n="tabHelix">হেলিক্স</button>
+      <button type="button" class="tab-btn" data-tab="mutation" data-i18n="tabMutation">মিউটেশন</button>
+      <button type="button" class="tab-btn" data-tab="expression" data-i18n="tabExpression">এক্সপ্রেশন</button>
+    </nav>
+
+    <!-- 1. HELIX VISUALIZER -->
+    <section class="panel active" id="panel-helix">
+      <div class="card">
+        <div class="legend">
+          <span class="leg-item"><span class="dot" style="background:var(--a-col)"></span><span data-i18n="adenine">অ্যাডেনিন (A)</span></span>
+          <span class="leg-item"><span class="dot" style="background:var(--t-col)"></span><span data-i18n="thymine">থাইমিন (T)</span></span>
+          <span class="leg-item"><span class="dot" style="background:var(--c-col)"></span><span data-i18n="cytosine">সাইটোসিন (C)</span></span>
+          <span class="leg-item"><span class="dot" style="background:var(--g-col)"></span><span data-i18n="guanine">গুয়ানিন (G)</span></span>
+        </div>
+        <div class="stage" id="helixStage">
+          <canvas id="helixCanvas"></canvas>
+          <button id="helixPlayBtn" class="play-btn" type="button"></button>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label" data-i18n="gcContent">GC পরিমাণ</div><div class="metric-val" id="hGc">50.0%</div></div>
+          <div class="metric"><div class="metric-label" data-i18n="hBonds">H-বন্ড</div><div class="metric-val" id="hBonds">30</div></div>
+          <div class="metric"><div class="metric-label" data-i18n="length">দৈর্ঘ্য</div><div class="metric-val" id="hLen">12 bp</div></div>
+        </div>
+        <div class="card-pad">
+          <div>
+            <label class="field" for="hSeqInput" data-i18n="seq53">5′→3′ অনুক্রম</label>
+            <input id="hSeqInput" class="mono" type="text" value="ATGCGTACGTAG" spellcheck="false" />
+          </div>
+          <div>
+            <label class="field" for="hPreset" data-i18n="seqPreset">সিকোয়েন্স প্রিসেট</label>
+            <select id="hPreset"></select>
+          </div>
+          <div>
+            <label class="field" for="hTwist" data-i18n="twistAngle">টুইস্ট কোণ</label>
+            <div class="slider-row">
+              <input id="hTwist" type="range" min="18" max="55" step="0.1" value="35.9" />
+              <span class="val-badge" id="hTwistVal">35.9°</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MUTATION & ALIGNMENT DETECTOR -->
+    <section class="panel" id="panel-mutation">
+      <div class="card">
+        <div class="align-scroll">
+          <div class="align-grid" id="alignGrid"></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label" data-i18n="mutTypeLabel">পরিবর্তনের ধরন</div><div class="metric-val" id="mType" style="font-size:0.86rem;">—</div></div>
+          <div class="metric"><div class="metric-label" data-i18n="changedBasesLabel">ভিন্ন পরিবর্তন</div><div class="metric-val" id="mBaseDiff">0</div></div>
+          <div class="metric"><div class="metric-label" data-i18n="changedAALabel">অ্যামিনো অ্যাসিড বদল</div><div class="metric-val" id="mAADiff">0</div></div>
+        </div>
+        <div class="card-pad">
+          <div>
+            <label class="field" for="mPreset" data-i18n="mutPresetLabel">পরিবর্তিত নমুনা</label>
+            <select id="mPreset"></select>
+          </div>
+          <div>
+            <label class="field" data-i18n="editTargetLabel">সম্পাদনা লক্ষ্য</label>
+            <div class="seg">
+              <button type="button" id="editSampleBtn" class="active" data-i18n="sampleDna">নমুনা ডিএনএ</button>
+              <button type="button" id="editRefBtn" data-i18n="refDna">আদর্শ ডিএনএ</button>
+            </div>
+          </div>
+          <div>
+            <label class="field" for="refInput" data-i18n="refSeqLabel">আদর্শ অনুক্রম (5′→3′)</label>
+            <input id="refInput" class="mono" type="text" value="ATGGTGCACCTGACTCCTGAGGAGAAG" spellcheck="false" />
+          </div>
+          <div>
+            <label class="field" for="sampleInput" data-i18n="sampleSeqLabel">নমুনা অনুক্রম (5′→3′)</label>
+            <input id="sampleInput" class="mono" type="text" value="ATGGTGCACCTGACTCCTGTGGAGAAG" spellcheck="false" />
+          </div>
+          <div class="mut-banner">
+            <span id="posInfo">—</span>
+            <span class="pill-tag" id="lastOpTag">—</span>
+          </div>
+          <div class="action-btns">
+            <button type="button" id="btnSub" data-i18n="btnSub">আবার বদলান</button>
+            <button type="button" id="btnIns" data-i18n="btnIns">সংযোজন</button>
+            <button type="button" id="btnDel" data-i18n="btnDel">বিয়োজন</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GENE EXPRESSION SIMULATOR -->
+    <section class="panel" id="panel-expression">
+      <div class="card">
+        <div class="stage" id="exprStage" style="height:260px;">
+          <canvas id="exprCanvas"></canvas>
+          <button id="exprPlayBtn" class="play-btn" type="button"></button>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label" data-i18n="curStageLabel">বর্তমান ধাপ</div><div class="metric-val" id="eStage" style="font-size:0.86rem;">—</div></div>
+          <div class="metric"><div class="metric-label" data-i18n="matureMrnaLabel">পরিণত এমআরএনএ</div><div class="metric-val" id="eMrna">0</div></div>
+          <div class="metric"><div class="metric-label" data-i18n="aminoAcidsLabel">অ্যামিনো অ্যাসিড</div><div class="metric-val" id="eAA">0</div></div>
+        </div>
+        <div class="card-pad">
+          <div>
+            <label class="field" for="eProgress" style="display:flex;justify-content:space-between;">
+              <span data-i18n="progressLabel">প্রক্রিয়ার অগ্রগতি</span>
+              <span id="ePct" style="font-family:var(--mono);">0%</span>
+            </label>
+            <input id="eProgress" type="range" min="0" max="100" step="0.5" value="0" />
+          </div>
+          <div>
+            <label class="field" for="eModeSelect" data-i18n="stageSelectLabel">ধাপ নির্বাচন</label>
+            <select id="eModeSelect"></select>
+          </div>
+          <div>
+            <label class="field" for="eSpeed" data-i18n="speedLabel">অ্যানিমেশন গতি</label>
+            <div class="slider-row">
+              <input id="eSpeed" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+              <span class="val-badge" id="eSpeedVal">1.0×</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { validateSequence } from "./dna_engine.js";
+    /* ============================================================
+       CENTRALIZED BILINGUAL DICTIONARY (100% EN <-> বাংলা SWITCH)
+       ============================================================ */
+    const I18N = {
+      en: {
+        appTitle: "DNA Lab Simulators",
+        appSub: "Helix · Mutation · Expression",
+        tabHelix: "Helix",
+        tabMutation: "Mutation",
+        tabExpression: "Expression",
+        adenine: "Adenine (A)",
+        thymine: "Thymine (T)",
+        cytosine: "Cytosine (C)",
+        guanine: "Guanine (G)",
+        gcContent: "GC content",
+        hBonds: "H-bonds",
+        length: "Length",
+        bpUnit: "bp",
+        seq53: "5′→3′ sequence",
+        seqPreset: "Sequence preset",
+        twistAngle: "Twist angle",
+        helixPresets: [
+          ["ATGCGTACGTAG", "Balanced motif"],
+          ["TATATAAATGCA", "AT-rich TATA box"],
+          ["GCGCGGCGCATC", "GC-rich CpG island"],
+          ["ATGGCTAGCTAA", "Start codon ORF"],
+          ["__custom__", "Custom sequence"]
+        ],
+        mutTypeLabel: "Mutation type",
+        changedBasesLabel: "Changed bases",
+        changedAALabel: "AA changes",
+        mutPresetLabel: "Mutation preset",
+        editTargetLabel: "Edit target",
+        sampleDna: "Sample DNA",
+        refDna: "Reference DNA",
+        refSeqLabel: "Reference sequence (5′→3′)",
+        sampleSeqLabel: "Sample sequence (5′→3′)",
+        refShort: "Ref 5′",
+        sampleShort: "Sample 5′",
+        aaRef: "Ref AA",
+        aaSample: "Sample AA",
+        btnSub: "Substitute",
+        btnIns: "Insert",
+        btnDel: "Delete",
+        mutPresets: [
+          { id: "missense", label: "Missense (Sickle Cell)", ref: "ATGGTGCACCTGACTCCTGAGGAGAAG", sample: "ATGGTGCACCTGACTCCTGTGGAGAAG" },
+          { id: "silent", label: "Silent (Synonymous codon)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCCCCAAGTAA" },
+          { id: "nonsense", label: "Nonsense (Early STOP)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCTAAAAGTAA" },
+          { id: "frameshift_del", label: "Frameshift Deletion", ref: "ATGGCTAGCTACGTACCTAAGTAA", sample: "ATGGCTGCTACGTACCTAAGTAA" },
+          { id: "frameshift_ins", label: "Frameshift Insertion", ref: "ATGGCTAGCTACGTACCTAAGTAA", sample: "ATGGCTAGCTTAACGTACCTAAGTAA" },
+          { id: "custom", label: "Custom sequence", ref: null, sample: null }
+        ],
+        mutTypes: {
+          none: "No mutation",
+          silent: "Silent mutation",
+          missense: "Missense mutation",
+          nonsense: "Nonsense (STOP)",
+          frameshift: "Frameshift mutation"
+        },
+        posText: (pos, a, b) => `Pos ${pos}: ${a} → ${b}`,
+        opSub: "Substitution",
+        opIns: "Insertion",
+        opDel: "Deletion",
+        curStageLabel: "Current stage",
+        matureMrnaLabel: "Mature mRNA",
+        aminoAcidsLabel: "Amino acids",
+        basesUnit: "bases",
+        progressLabel: "Process progress",
+        stageSelectLabel: "Stage selection",
+        speedLabel: "Animation speed",
+        exprModes: [
+          ["full", "Full cycle"],
+          ["transcription", "Transcription"],
+          ["splicing", "RNA splicing"],
+          ["translation", "Translation"]
+        ],
+        stageNames: {
+          transcription: "Transcription",
+          splicing: "RNA Splicing",
+          translation: "Translation"
+        },
+        canvas: {
+          nucleus: "Nucleus",
+          cytoplasm: "Cytoplasm",
+          exon1: "Exon 1",
+          intron: "Intron",
+          exon2: "Exon 2",
+          rnaPol: "RNA Polymerase",
+          spliceosome: "Spliceosome",
+          ribosome: "Ribosome",
+          preMrna: "pre-mRNA",
+          matureMrna: "Mature mRNA"
+        }
+      },
+      bn: {
+        appTitle: "ডিএনএ ল্যাব সিমুলেটর",
+        appSub: "হেলিক্স · মিউটেশন · এক্সপ্রেশন",
+        tabHelix: "হেলিক্স",
+        tabMutation: "মিউটেশন",
+        tabExpression: "এক্সপ্রেশন",
+        adenine: "অ্যাডেনিন (A)",
+        thymine: "থাইমিন (T)",
+        cytosine: "সাইটোসিন (C)",
+        guanine: "গুয়ানিন (G)",
+        gcContent: "GC পরিমাণ",
+        hBonds: "H-বন্ড",
+        length: "দৈর্ঘ্য",
+        bpUnit: "bp",
+        seq53: "5′→3′ অনুক্রম",
+        seqPreset: "সিকোয়েন্স প্রিসেট",
+        twistAngle: "টুইস্ট কোণ",
+        helixPresets: [
+          ["ATGCGTACGTAG", "সুষম মোটিফ (Balanced)"],
+          ["TATATAAATGCA", "AT-সমৃদ্ধ TATA বক্স"],
+          ["GCGCGGCGCATC", "GC-সমৃদ্ধ CpG আইল্যান্ড"],
+          ["ATGGCTAGCTAA", "স্টার্ট কোডন ORF"],
+          ["__custom__", "কাস্টম অনুক্রম"]
+        ],
+        mutTypeLabel: "পরিবর্তনের ধরন",
+        changedBasesLabel: "ভিন্ন পরিবর্তন",
+        changedAALabel: "অ্যামিনো অ্যাসিড বদল",
+        mutPresetLabel: "পরিবর্তিত নমুনা",
+        editTargetLabel: "সম্পাদনা লক্ষ্য",
+        sampleDna: "নমুনা ডিএনএ",
+        refDna: "আদর্শ ডিএনএ",
+        refSeqLabel: "আদর্শ অনুক্রম (5′→3′)",
+        sampleSeqLabel: "নমুনা অনুক্রম (5′→3′)",
+        refShort: "আদর্শ 5′",
+        sampleShort: "নমুনা 5′",
+        aaRef: "আদর্শ AA",
+        aaSample: "নমুনা AA",
+        btnSub: "আবার বদলান",
+        btnIns: "সংযোজন",
+        btnDel: "বিয়োজন",
+        mutPresets: [
+          { id: "missense", label: "মিসেন্স পরিবর্তন (সিকল সেল)", ref: "ATGGTGCACCTGACTCCTGAGGAGAAG", sample: "ATGGTGCACCTGACTCCTGTGGAGAAG" },
+          { id: "silent", label: "নীরব পরিবর্তন (সমার্থক কোডন)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCCCCAAGTAA" },
+          { id: "nonsense", label: "ননসেন্স (অকাল সমাপ্তি)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCTAAAAGTAA" },
+          { id: "frameshift_del", label: "ফ্রেমশিফট বিলোপন", ref: "ATGGCTAGCTACGTACCTAAGTAA", sample: "ATGGCTGCTACGTACCTAAGTAA" },
+          { id: "frameshift_ins", label: "ফ্রেমশিফট সংযোজন", ref: "ATGGCTAGCTACGTACCTAAGTAA", sample: "ATGGCTAGCTTAACGTACCTAAGTAA" },
+          { id: "custom", label: "কাস্টম অনুক্রম", ref: null, sample: null }
+        ],
+        mutTypes: {
+          none: "কোনো পরিবর্তন নেই",
+          silent: "নীরব পরিবর্তন",
+          missense: "মিসেন্স পরিবর্তন",
+          nonsense: "ননসেন্স (STOP)",
+          frameshift: "ফ্রেমশিফট পরিবর্তন"
+        },
+        posText: (pos, a, b) => `অবস্থান ${pos}: ${a} → ${b}`,
+        opSub: "প্রতিস্থাপন",
+        opIns: "সংযোজন",
+        opDel: "বিয়োজন",
+        curStageLabel: "বর্তমান ধাপ",
+        matureMrnaLabel: "পরিণত এমআরএনএ",
+        aminoAcidsLabel: "অ্যামিনো অ্যাসিড",
+        basesUnit: "বেস",
+        progressLabel: "প্রক্রিয়ার অগ্রগতি",
+        stageSelectLabel: "ধাপ নির্বাচন",
+        speedLabel: "অ্যানিমেশন গতি",
+        exprModes: [
+          ["full", "সম্পূর্ণ চক্র"],
+          ["transcription", "ট্রান্সক্রিপশন"],
+          ["splicing", "স্প্লাইসিং"],
+          ["translation", "ট্রান্সলেশন"]
+        ],
+        stageNames: {
+          transcription: "ট্রান্সক্রিপশন",
+          splicing: "আরএনএ স্প্লাইসিং",
+          translation: "ট্রান্সলেশন"
+        },
+        canvas: {
+          nucleus: "নিউক্লিয়াস",
+          cytoplasm: "সাইটোপ্লাজম",
+          exon1: "এক্সন ১",
+          intron: "ইন্ট্রন",
+          exon2: "এক্সন ২",
+          rnaPol: "আরএনএ পলিমারেজ",
+          spliceosome: "স্প্লাইসিওজোম",
+          ribosome: "রাইবোসোম",
+          preMrna: "প্রি-mRNA",
+          matureMrna: "পরিণত mRNA"
+        }
+      }
+    };
+
+    const BASE_COLOR = { A: "#12b981", T: "#f97316", C: "#2f81f7", G: "#ec4899" };
+    const COMP = { A: "T", T: "A", G: "C", C: "G" };
+    const CODONS = {
+      TTT:"Phe",TTC:"Phe",TTA:"Leu",TTG:"Leu",CTT:"Leu",CTC:"Leu",CTA:"Leu",CTG:"Leu",
+      ATT:"Ile",ATC:"Ile",ATA:"Ile",ATG:"Met",GTT:"Val",GTC:"Val",GTA:"Val",GTG:"Val",
+      TCT:"Ser",TCC:"Ser",TCA:"Ser",TCG:"Ser",CCT:"Pro",CCC:"Pro",CCA:"Pro",CCG:"Pro",
+      ACT:"Thr",ACC:"Thr",ACA:"Thr",ACG:"Thr",GCT:"Ala",GCC:"Ala",GCA:"Ala",GCG:"Ala",
+      TAT:"Tyr",TAC:"Tyr",TAA:"STOP",TAG:"STOP",CAT:"His",CAC:"His",CAA:"Gln",CAG:"Gln",
+      AAT:"Asn",AAC:"Asn",AAA:"Lys",AAG:"Lys",GAT:"Asp",GAC:"Asp",GAA:"Glu",GAG:"Glu",
+      TGT:"Cys",TGC:"Cys",TGA:"STOP",TGG:"Trp",CGT:"Arg",CGC:"Arg",CGA:"Arg",CGG:"Arg",
+      AGT:"Ser",AGC:"Ser",AGA:"Arg",AGG:"Arg",GGT:"Gly",GGC:"Gly",GGA:"Gly",GGG:"Gly"
+    };
+
+    let lang = "bn";
+    const $ = (id) => document.getElementById(id);
+    const t = () => I18N[lang];
+    function validateLabDNA(raw, field = "DNA") {
+      return validateSequence(raw, { mode:"DNA", language:lang });
+    }
+    function setLabFieldError(input, message) {
+      const host = input.parentElement;
+      let error = host.querySelector(".lab-validation-error");
+      if (!error) {
+        error = document.createElement("p");
+        error.className = "lab-validation-error";
+        error.style.cssText = "color:#f43f5e;font-size:.78rem;font-weight:700;margin-top:6px;line-height:1.45";
+        host.appendChild(error);
+      }
+      error.textContent = message || "";
+      error.hidden = !message;
+    }
+
+    function setPlayIcon(el, playing) {
+      el.innerHTML = playing
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>';
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = lang;
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (typeof t()[key] === "string") el.textContent = t()[key];
+      });
+
+      const hpVal = $("hPreset").value || "ATGCGTACGTAG";
+      $("hPreset").innerHTML = t().helixPresets.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+      $("hPreset").value = hpVal;
+
+      const mpVal = $("mPreset").value || "missense";
+      $("mPreset").innerHTML = t().mutPresets.map((p) => `<option value="${p.id}">${p.label}</option>`).join("");
+      $("mPreset").value = mpVal;
+
+      const emVal = $("eModeSelect").value || "full";
+      $("eModeSelect").innerHTML = t().exprModes.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+      $("eModeSelect").value = emVal;
+
+      updateHelixMetrics();
+      renderAlignment();
+      updateExprMetrics();
+      drawHelix();
+      drawExpression();
+    }
+
+    window.setLabLanguage = (nextLanguage) => {
+      if (nextLanguage !== "en" && nextLanguage !== "bn") return false;
+      if (lang !== nextLanguage) { lang = nextLanguage; applyLanguage(); }
+      return true;
+    };
+    window.setLabTheme = (theme) => {
+      if (theme !== "light" && theme !== "dark") return false;
+      document.documentElement.dataset.theme = theme;
+      return true;
+    };
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        $("panel-" + btn.dataset.tab).classList.add("active");
+        resizeCanvases();
+        drawHelix();
+        drawExpression();
+      });
+    });
+
+    /* ============================================================
+       1. HELIX VISUALIZER
+       ============================================================ */
+    const hCanvas = $("helixCanvas");
+    const hCtx = hCanvas.getContext("2d");
+    let hSeq = "ATGCGTACGTAG";
+    let hPhase = 0.4;
+    let hTwist = 35.9;
+    let hPlaying = true;
+    setPlayIcon($("helixPlayBtn"), hPlaying);
+
+    function updateHelixMetrics() {
+      try { hSeq = validateLabDNA(hSeq, "Helix DNA"); }
+      catch (error) { $("hGc").textContent = "—"; $("hBonds").textContent = "—"; $("hLen").textContent = "—"; hCtx.clearRect(0, 0, $("helixStage").width, $("helixStage").height); return; }
+      let gc = 0, hb = 0;
+      for (const ch of hSeq) {
+        if (ch === "G" || ch === "C") { gc++; hb += 3; } else hb += 2;
+      }
+      $("hGc").textContent = hSeq.length ? ((gc / hSeq.length) * 100).toFixed(1) + "%" : "0.0%";
+      $("hBonds").textContent = String(hb);
+      $("hLen").textContent = `${hSeq.length} ${t().bpUnit}`;
+    }
+
+    function drawHelix() {
+      try { hSeq = validateLabDNA(hSeq, "Helix DNA"); } catch { hCtx.clearRect(0, 0, $("helixStage").width, $("helixStage").height); return; }
+      const rect = $("helixStage").getBoundingClientRect();
+      if (!rect.width) return;
+      const W = rect.width, H = rect.height;
+      hCtx.clearRect(0, 0, W, H);
+      const seq = hSeq.slice(0, 12);
+      const n = seq.length;
+      if (!n) return;
+
+      const midY = H * 0.5, amp = Math.min(68, H * 0.29), mx = Math.max(44, W * 0.10);
+      const spanX = Math.max(100, W - mx * 2), stepX = n > 1 ? spanX / (n - 1) : 0;
+      const twistRad = (hTwist * Math.PI) / 180;
+
+      const samples = 90, s1 = [], s2 = [];
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples, x = mx + u * spanX, th = u * Math.max(0, n - 1) * twistRad + hPhase;
+        s1.push({ x, y: midY + Math.sin(th) * amp, z: Math.cos(th) });
+        s2.push({ x, y: midY - Math.sin(th) * amp, z: -Math.cos(th) });
+      }
+
+      const drawStrand = (pts, c1, c2) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p1 = pts[i], p2 = pts[i + 1], d = ((p1.z + p2.z) * 0.5 + 1) * 0.5;
+          hCtx.save();
+          hCtx.beginPath(); hCtx.moveTo(p1.x, p1.y); hCtx.lineTo(p2.x, p2.y);
+          const g = hCtx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+          g.addColorStop(0, c1); g.addColorStop(1, c2);
+          hCtx.strokeStyle = g; hCtx.lineWidth = 3 + d * 2.6; hCtx.lineCap = "round";
+          hCtx.globalAlpha = 0.28 + d * 0.72; hCtx.stroke(); hCtx.restore();
+        }
+      };
+      drawStrand(s1, "#00c8e6", "#38bdf8");
+      drawStrand(s2, "#6366f1", "#a78bfa");
+
+      const pillW = Math.min(18, Math.max(11, stepX * 0.52));
+      for (let i = 0; i < n; i++) {
+        const b = seq[i], p = COMP[b], x = mx + i * stepX, th = i * twistRad + hPhase;
+        const y1 = midY + Math.sin(th) * amp, y2 = midY - Math.sin(th) * amp;
+        const span = Math.abs(y2 - y1), dir = y2 >= y1 ? 1 : -1;
+        if (span < 16) continue;
+        const gap = Math.min(24, span * 0.24), seg = Math.max(6, (span - gap) * 0.5 - 4);
+        const hBonds = b === "G" || b === "C" ? 3 : 2;
+        const offsets = hBonds === 3 ? [-4.5, 0, 4.5] : [-2.8, 2.8];
+
+        hCtx.save();
+        hCtx.strokeStyle = "rgba(226,232,240,0.7)"; hCtx.lineWidth = 1.4; hCtx.setLineDash([2.2, 2.2]);
+        for (const ox of offsets) {
+          hCtx.beginPath(); hCtx.moveTo(x + ox, y1 + dir * (seg + 4)); hCtx.lineTo(x + ox, y2 - dir * (seg + 4)); hCtx.stroke();
+        }
+        hCtx.restore();
+
+        const pills = [{ y: y1, z: Math.cos(th), l: b, d: dir }, { y: y2, z: -Math.cos(th), l: p, d: -dir }].sort((a, b2) => a.z - b2.z);
+        for (const pl of pills) {
+          const depth = (pl.z + 1) * 0.5, w = pillW * (0.78 + depth * 0.24);
+          const py = pl.d === 1 ? pl.y + 3 : pl.y - 3 - seg;
+          hCtx.save(); hCtx.globalAlpha = 0.44 + depth * 0.56; hCtx.fillStyle = BASE_COLOR[pl.l];
+          hCtx.beginPath(); hCtx.roundRect(x - w / 2, py, w, seg, Math.min(6, w / 2.2)); hCtx.fill();
+          if (seg >= 14) {
+            hCtx.fillStyle = "#fff"; hCtx.font = "700 11px Inter, sans-serif";
+            hCtx.textAlign = "center"; hCtx.textBaseline = "middle";
+            hCtx.fillText(pl.l, x, py + seg * 0.5 + 0.5);
+          }
+          hCtx.restore();
+        }
+      }
+
+      const sep = (a, b, gap = 26) => Math.abs(b - a) >= gap ? [a, b] : [(a + b) / 2 - gap / 2, (a + b) / 2 + gap / 2];
+      const badge = (txt, bx, by) => {
+        hCtx.save(); hCtx.fillStyle = "rgba(25,35,52,0.95)"; hCtx.strokeStyle = "rgba(255,255,255,0.16)";
+        hCtx.beginPath(); hCtx.roundRect(bx - 13, by - 10, 26, 20, 5); hCtx.fill(); hCtx.stroke();
+        hCtx.fillStyle = "#fff"; hCtx.font = "700 11px Inter, sans-serif";
+        hCtx.textAlign = "center"; hCtx.textBaseline = "middle"; hCtx.fillText(txt, bx, by + 0.5); hCtx.restore();
+      };
+      const [ly1, ly2] = sep(s1[0].y, s2[0].y);
+      const [ry1, ry2] = sep(s1[s1.length - 1].y, s2[s2.length - 1].y);
+      badge("5′", s1[0].x - 22, ly1); badge("3′", s2[0].x - 22, ly2);
+      badge("3′", s1[s1.length - 1].x + 22, ry1); badge("5′", s2[s2.length - 1].x + 22, ry2);
+    }
+
+    $("hSeqInput").addEventListener("input", (e) => {
+      hSeq = e.target.value.toUpperCase();
+      $("hPreset").value = "__custom__";
+      try {
+        hSeq = validateLabDNA(hSeq, "Helix DNA");
+        setLabFieldError(e.target, "");
+        updateHelixMetrics(); drawHelix();
+      } catch (error) {
+        setLabFieldError(e.target, error.message);
+        $("hGc").textContent = "—"; $("hBonds").textContent = "—"; $("hLen").textContent = "—";
+        hCtx.clearRect(0, 0, $("helixStage").width, $("helixStage").height);
+      }
+    });
+    $("hPreset").addEventListener("change", (e) => {
+      if (e.target.value === "__custom__") return;
+      hSeq = e.target.value; $("hSeqInput").value = hSeq; setLabFieldError($("hSeqInput"), ""); updateHelixMetrics(); drawHelix();
+    });
+    $("hTwist").addEventListener("input", (e) => {
+      hTwist = Number(e.target.value); $("hTwistVal").textContent = `${hTwist.toFixed(1)}°`; drawHelix();
+    });
+    $("helixPlayBtn").addEventListener("click", () => {
+      hPlaying = !hPlaying; setPlayIcon($("helixPlayBtn"), hPlaying);
+    });
+
+    /* ============================================================
+       2. MUTATION & ALIGNMENT DETECTOR
+       ============================================================ */
+    let refSeq = "ATGGTGCACCTGACTCCTGAGGAGAAG";
+    let sampleSeq = "ATGGTGCACCTGACTCCTGTGGAGAAG";
+    let editTarget = "sample";
+    let selectedPos = 19; // 0-indexed nucleotide position 20
+    let lastOp = "sub";
+
+    function translate3(seq) {
+      const out = [];
+      for (let i = 0; i + 2 < seq.length; i += 3) out.push(CODONS[seq.slice(i, i + 3)] || "Xaa");
+      return out;
+    }
+
+    function renderAlignment() {
+      try {
+        refSeq = validateLabDNA(refSeq, "Reference DNA");
+        sampleSeq = validateLabDNA(sampleSeq, "Sample DNA");
+        setLabFieldError($("refInput"), "");
+        setLabFieldError($("sampleInput"), "");
+      } catch (error) {
+        $("mType").textContent = lang === "bn" ? "ইনপুট ত্রুটি" : "Input error";
+        $("mBaseDiff").textContent = "—"; $("mAADiff").textContent = "—";
+        $("posInfo").textContent = error.message;
+        $("alignGrid").innerHTML = "";
+        setLabFieldError(refSeq && /Reference/.test(error.message) ? $("refInput") : $("sampleInput"), error.message);
+        return;
+      }
+      const maxLen = Math.max(refSeq.length, sampleSeq.length);
+      const refAA = translate3(refSeq);
+      const sampAA = translate3(sampleSeq);
+      const codonCount = Math.ceil(maxLen / 3);
+
+      let baseDiffs = 0;
+      for (let i = 0; i < maxLen; i++) if (refSeq[i] !== sampleSeq[i]) baseDiffs++;
+
+      let aaDiffs = 0;
+      let hasEarlyStop = false;
+      for (let c = 0; c < Math.max(refAA.length, sampAA.length); c++) {
+        if (refAA[c] !== sampAA[c]) {
+          aaDiffs++;
+          if (sampAA[c] === "STOP" && refAA[c] !== "STOP") hasEarlyStop = true;
+        }
+      }
+
+      let mutKey = "none";
+      if (refSeq.length !== sampleSeq.length) mutKey = "frameshift";
+      else if (baseDiffs === 0) mutKey = "none";
+      else if (hasEarlyStop) mutKey = "nonsense";
+      else if (aaDiffs === 0) mutKey = "silent";
+      else mutKey = "missense";
+
+      $("mType").textContent = t().mutTypes[mutKey];
+      $("mBaseDiff").textContent = String(baseDiffs);
+      $("mAADiff").textContent = String(aaDiffs);
+
+      const activeSeq = editTarget === "sample" ? sampleSeq : refSeq;
+      selectedPos = Math.min(Math.max(0, selectedPos), Math.max(0, activeSeq.length - 1));
+      const rB = refSeq[selectedPos] || "—";
+      const sB = sampleSeq[selectedPos] || "—";
+      $("posInfo").textContent = t().posText(selectedPos + 1, rB, sB);
+      $("lastOpTag").textContent = lastOp === "ins" ? t().opIns : lastOp === "del" ? t().opDel : t().opSub;
+
+      // Build aligned codon grid
+      let refAARow = `<div class="row-tag">${t().aaRef}</div>`;
+      let refBaseRow = `<div class="row-tag">${t().refShort}</div>`;
+      let sampBaseRow = `<div class="row-tag">${t().sampleShort}</div>`;
+      let sampAARow = `<div class="row-tag">${t().aaSample}</div>`;
+
+      for (let c = 0; c < codonCount; c++) {
+        const ra = refAA[c] || "—", sa = sampAA[c] || "—";
+        const diffAA = ra !== sa;
+        const stopAA = sa === "STOP" && ra !== "STOP";
+        refAARow += `<div class="aa-pill">${ra}</div>`;
+        sampAARow += `<div class="aa-pill${stopAA ? " stop" : diffAA ? " diff" : ""}">${sa}</div>`;
+
+        let rbCells = "", sbCells = "";
+        for (let k = 0; k < 3; k++) {
+          const idx = c * 3 + k;
+          const rb = refSeq[idx], sb = sampleSeq[idx];
+          const isDiff = rb !== sb;
+          const isSel = idx === selectedPos;
+          rbCells += `<div class="base-cell${rb ? "" : " empty"}${isSel && editTarget === "ref" ? " selected" : ""}" style="${rb ? `background:${BASE_COLOR[rb]}` : ""}" data-idx="${idx}">${rb || "−"}</div>`;
+          sbCells += `<div class="base-cell${sb ? "" : " empty"}${isDiff ? " diff-ring" : ""}${isSel && editTarget === "sample" ? " selected" : ""}" style="${sb ? `background:${BASE_COLOR[sb]}` : ""}" data-idx="${idx}">${sb || "−"}</div>`;
+        }
+        refBaseRow += `<div style="display:flex;gap:2px;">${rbCells}</div>`;
+        sampBaseRow += `<div style="display:flex;gap:2px;">${sbCells}</div>`;
+      }
+
+      $("alignGrid").innerHTML = `
+        <div class="aa-row">${refAARow}</div>
+        <div class="base-row">${refBaseRow}</div>
+        <div class="base-row">${sampBaseRow}</div>
+        <div class="aa-row">${sampAARow}</div>`;
+
+      $("alignGrid").querySelectorAll(".base-cell").forEach((el) => {
+        el.addEventListener("click", () => { selectedPos = Number(el.dataset.idx); renderAlignment(); });
+      });
+    }
+
+    $("mPreset").addEventListener("change", (e) => {
+      const p = t().mutPresets.find((x) => x.id === e.target.value);
+      if (p && p.ref) {
+        refSeq = p.ref; sampleSeq = p.sample;
+        $("refInput").value = refSeq; $("sampleInput").value = sampleSeq;
+        selectedPos = 19; renderAlignment();
+      }
+    });
+    $("editSampleBtn").addEventListener("click", () => { editTarget = "sample"; $("editSampleBtn").classList.add("active"); $("editRefBtn").classList.remove("active"); renderAlignment(); });
+    $("editRefBtn").addEventListener("click", () => { editTarget = "ref"; $("editRefBtn").classList.add("active"); $("editSampleBtn").classList.remove("active"); renderAlignment(); });
+    $("refInput").addEventListener("input", (e) => { refSeq = e.target.value.toUpperCase(); $("mPreset").value = "custom"; renderAlignment(); });
+    $("sampleInput").addEventListener("input", (e) => { sampleSeq = e.target.value.toUpperCase(); $("mPreset").value = "custom"; renderAlignment(); });
+
+    const mutateTarget = (fn) => {
+      let arr = (editTarget === "sample" ? sampleSeq : refSeq).split("");
+      arr = fn(arr);
+      if (editTarget === "sample") { sampleSeq = arr.join(""); $("sampleInput").value = sampleSeq; }
+      else { refSeq = arr.join(""); $("refInput").value = refSeq; }
+      $("mPreset").value = "custom";
+      renderAlignment();
+    };
+    const nextBase = (b) => ({ A: "T", T: "G", G: "C", C: "A" }[b] || "A");
+    $("btnSub").addEventListener("click", () => { lastOp = "sub"; mutateTarget((a) => { if (a[selectedPos]) a[selectedPos] = nextBase(a[selectedPos]); return a; }); });
+    $("btnIns").addEventListener("click", () => { lastOp = "ins"; mutateTarget((a) => { a.splice(selectedPos, 0, "T"); return a; }); });
+    $("btnDel").addEventListener("click", () => { lastOp = "del"; mutateTarget((a) => { if (a.length > 3) a.splice(selectedPos, 1); return a; }); });
+
+    /* ============================================================
+       3. GENE EXPRESSION SIMULATOR (Transcription -> Splicing -> Translation)
+       ============================================================ */
+    const eCanvas = $("exprCanvas");
+    const eCtx = eCanvas.getContext("2d");
+    let eProg = 0.08, ePlaying = true, eSpeed = 1.0, eMode = "full";
+    setPlayIcon($("exprPlayBtn"), ePlaying);
+
+    const EXON1 = "AUGGUA", INTRON = "GUAAGGUACUAG", EXON2 = "CCUAAAUAG";
+    const MATURE = EXON1 + EXON2; // 15 bases -> Met, Val, Pro, Lys, STOP
+    const TRANS_AA = [
+      { aa: "Met", c: "#12b981" },
+      { aa: "Val", c: "#3b82f6" },
+      { aa: "Pro", c: "#f59e0b" },
+      { aa: "Lys", c: "#ec4899" }
+    ];
+
+    function getExprStage(p) {
+      if (p < 0.36) return "transcription";
+      if (p < 0.64) return "splicing";
+      return "translation";
+    }
+
+    function updateExprMetrics() {
+      const st = getExprStage(eProg);
+      $("eStage").textContent = t().stageNames[st];
+      $("ePct").textContent = `${Math.round(eProg * 100)}%`;
+      $("eProgress").value = String(eProg * 100);
+      if (st === "transcription") {
+        const bp = Math.round((eProg / 0.36) * 27);
+        $("eMrna").textContent = `${bp} ${t().basesUnit}`;
+        $("eAA").textContent = "0";
+      } else if (st === "splicing") {
+        const sp = (eProg - 0.36) / 0.28;
+        const bp = Math.round(27 - sp * 12);
+        $("eMrna").textContent = `${bp} ${t().basesUnit}`;
+        $("eAA").textContent = "0";
+      } else {
+        const tp = (eProg - 0.64) / 0.36;
+        $("eMrna").textContent = `15 ${t().basesUnit}`;
+        $("eAA").textContent = String(Math.min(4, Math.floor(tp * 4.6)));
+      }
+    }
+
+    function drawExpression() {
+      const rect = $("exprStage").getBoundingClientRect();
+      if (!rect.width) return;
+      const W = rect.width, H = rect.height;
+      eCtx.clearRect(0, 0, W, H);
+      const tc = t().canvas;
+      const st = getExprStage(eProg);
+
+      const memY = H * 0.45;
+      // Nucleus background & membrane divider
+      eCtx.save();
+      const nucGrad = eCtx.createLinearGradient(0, 0, 0, memY);
+      nucGrad.addColorStop(0, "rgba(18, 36, 66, 0.85)");
+      nucGrad.addColorStop(1, "rgba(11, 23, 44, 0.58)");
+      eCtx.fillStyle = nucGrad;
+      eCtx.fillRect(0, 0, W, memY);
+
+      eCtx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      eCtx.lineWidth = 1.5;
+      eCtx.setLineDash([7, 7]);
+      eCtx.beginPath();
+      eCtx.moveTo(0, memY);
+      eCtx.lineTo(W, memY);
+      eCtx.stroke();
+      eCtx.setLineDash([]);
+
+      eCtx.fillStyle = "rgba(203, 213, 225, 0.78)";
+      eCtx.font = "700 11px Inter, sans-serif";
+      eCtx.textAlign = "left";
+      eCtx.fillText(tc.nucleus, 12, 17);
+      eCtx.fillText(tc.cytoplasm, 12, memY + 18);
+      eCtx.restore();
+
+      // Real Double-Helix DNA Gene Track in Nucleus (Exon 1 | Intron | Exon 2)
+      const tx = 20, tw = W - 40, hy = memY * 0.56, amp = 13;
+      const ex1End = tx + tw * 0.30;
+      const ex2Start = tx + tw * 0.66;
+
+      // Subtle segment top brackets & labels
+      eCtx.save();
+      eCtx.lineWidth = 2;
+      eCtx.strokeStyle = "rgba(34, 211, 238, 0.65)";
+      eCtx.beginPath(); eCtx.moveTo(tx, hy - 26); eCtx.lineTo(ex1End - 4, hy - 26); eCtx.stroke();
+      eCtx.strokeStyle = "rgba(249, 115, 22, 0.7)";
+      eCtx.beginPath(); eCtx.moveTo(ex1End + 4, hy - 26); eCtx.lineTo(ex2Start - 4, hy - 26); eCtx.stroke();
+      eCtx.strokeStyle = "rgba(34, 211, 238, 0.65)";
+      eCtx.beginPath(); eCtx.moveTo(ex2Start + 4, hy - 26); eCtx.lineTo(tx + tw, hy - 26); eCtx.stroke();
+
+      eCtx.font = "700 11px Inter, sans-serif";
+      eCtx.textAlign = "center";
+      eCtx.fillStyle = "#67e8f9";
+      eCtx.fillText(tc.exon1, (tx + ex1End) / 2, hy - 32);
+      eCtx.fillStyle = "#fdba74";
+      eCtx.fillText(tc.intron, (ex1End + ex2Start) / 2, hy - 32);
+      eCtx.fillStyle = "#67e8f9";
+      eCtx.fillText(tc.exon2, (ex2Start + tx + tw) / 2, hy - 32);
+      eCtx.restore();
+
+      // Draw DNA double helix strands with exon/intron colors
+      const drawHelixStrand = (phaseOffset, isSecond) => {
+        const steps = 96;
+        for (let i = 0; i < steps; i++) {
+          const u1 = i / steps, u2 = (i + 1) / steps;
+          const x1 = tx + u1 * tw, x2 = tx + u2 * tw;
+          const a1 = u1 * Math.PI * 10 + phaseOffset;
+          const a2 = u2 * Math.PI * 10 + phaseOffset;
+          const bubble =
+            st === "transcription"
+              ? Math.exp(-Math.pow((x1 - (tx + (eProg / 0.36) * tw)) / 30, 2)) * 9
+              : 0;
+          const y1 = hy + Math.sin(a1) * (amp + bubble) * (isSecond ? -1 : 1);
+          const y2 = hy + Math.sin(a2) * (amp + bubble) * (isSecond ? -1 : 1);
+          const inIntron = x1 >= ex1End && x1 <= ex2Start;
+          const z = Math.cos(a1) * (isSecond ? -1 : 1);
+
+          eCtx.save();
+          eCtx.strokeStyle = inIntron
+            ? (isSecond ? "#fb7185" : "#f97316")
+            : (isSecond ? "#818cf8" : "#00d4eb");
+          eCtx.globalAlpha = 0.45 + ((z + 1) * 0.5) * 0.55;
+          eCtx.lineWidth = isSecond ? 2.2 : 2.6;
+          eCtx.beginPath();
+          eCtx.moveTo(x1, y1);
+          eCtx.lineTo(x2, y2);
+          eCtx.stroke();
+
+          // Rung bars every 3 steps
+          if (!isSecond && i % 3 === 0) {
+            eCtx.strokeStyle = inIntron ? "rgba(251,146,60,0.45)" : "rgba(125,211,252,0.45)";
+            eCtx.lineWidth = 1.3;
+            const oppY = hy - Math.sin(a1) * (amp + bubble);
+            eCtx.beginPath();
+            eCtx.moveTo(x1, y1);
+            eCtx.lineTo(x1, oppY);
+            eCtx.stroke();
+          }
+          eCtx.restore();
+        }
+      };
+      drawHelixStrand(0, true);
+      drawHelixStrand(0, false);
+
+      // Clean rounded base pill helper
+      const pill = (ch, x, y, bg, textColor = "#04101f", alpha = 1, w = 17, h = 21) => {
+        eCtx.save();
+        eCtx.globalAlpha = alpha;
+        eCtx.fillStyle = bg;
+        eCtx.beginPath();
+        eCtx.roundRect(x - w / 2, y - h / 2, w, h, 4.5);
+        eCtx.fill();
+        eCtx.fillStyle = textColor;
+        eCtx.font = "800 10px ui-monospace, monospace";
+        eCtx.textAlign = "center";
+        eCtx.textBaseline = "middle";
+        eCtx.fillText(ch, x, y + 0.5);
+        eCtx.restore();
+      };
+
+      const preSeq1 = "AUGGUA";   // Exon 1 (6)
+      const preInt  = "CCU";      // Intron display core (3 shown clearly)
+      const preSeq2 = "AAAUAG";   // Exon 2 (6)
+      const mrnaY = memY + 38;
+      const pitch = Math.min(22, (W - 54) / 15);
+
+      if (st === "transcription") {
+        const p = eProg / 0.36;
+        const polX = tx + p * tw;
+
+        // Glowing green RNA Polymerase ring on the helix
+        eCtx.save();
+        eCtx.shadowColor = "rgba(16, 185, 129, 0.7)";
+        eCtx.shadowBlur = 16;
+        eCtx.fillStyle = "rgba(16, 185, 129, 0.22)";
+        eCtx.strokeStyle = "#10b981";
+        eCtx.lineWidth = 3;
+        eCtx.beginPath();
+        eCtx.ellipse(polX, hy, 22, 22, 0, 0, Math.PI * 2);
+        eCtx.fill();
+        eCtx.stroke();
+        eCtx.shadowBlur = 0;
+        eCtx.fillStyle = "#6ee7b7";
+        eCtx.font = "700 11px Inter, sans-serif";
+        eCtx.textAlign = "center";
+        eCtx.fillText(tc.rnaPol, Math.min(W - 60, Math.max(60, polX)), hy + 36);
+        eCtx.restore();
+
+        // Emerging pre-mRNA below membrane
+        const fullPre = [
+          ...[...preSeq1].map(c => ({ c, int: false })),
+          ...[...preInt].map(c => ({ c, int: true })),
+          ...[...preSeq2].map(c => ({ c, int: false }))
+        ];
+        const totalW = fullPre.length * pitch;
+        const sx = (W - totalW) / 2 + pitch / 2;
+        const visibleCount = Math.max(1, Math.round(p * fullPre.length));
+        for (let i = 0; i < visibleCount; i++) {
+          const item = fullPre[i];
+          pill(item.c, sx + i * pitch, mrnaY, item.int ? "#f97316" : "#22d3ee", "#04101f", 1, pitch - 3, 22);
+        }
+      } else if (st === "splicing") {
+        const p = Math.min(1, (eProg - 0.36) / 0.28);
+        const eased = 1 - Math.pow(1 - p, 2);
+        const gapSpread = (1 - eased) * (pitch * 3.8);
+        const lift = Math.sin(eased * Math.PI * 0.5) * 42;
+        const ex1W = 6 * pitch;
+        const ex2W = 6 * pitch;
+        const centerX = W / 2;
+        const ex1Left = centerX - (ex1W + ex2W) / 2 - gapSpread / 2 + pitch / 2;
+        const ex2Left = centerX + gapSpread / 2 + pitch / 2;
+
+        // Exon 1
+        for (let i = 0; i < 6; i++) {
+          pill(preSeq1[i], ex1Left + i * pitch, mrnaY + 12, "#22d3ee", "#04101f", 1, pitch - 3, 22);
+        }
+        // Exon 2 slides in to fuse seamlessly with Exon 1
+        for (let i = 0; i < 6; i++) {
+          pill(preSeq2[i], ex2Left + i * pitch, mrnaY + 12, "#22d3ee", "#04101f", 1, pitch - 3, 22);
+        }
+
+        // Curved Intron loop being excised + glowing Spliceosome rings
+        const alpha = Math.max(0, 1 - p * 1.15);
+        if (alpha > 0.04) {
+          const j1x = ex1Left + 5.5 * pitch;
+          const j2x = ex2Left - 0.5 * pitch;
+          const midX = (j1x + j2x) / 2;
+
+          eCtx.save();
+          eCtx.globalAlpha = alpha;
+          eCtx.strokeStyle = "#f97316";
+          eCtx.lineWidth = 2;
+          eCtx.setLineDash([4, 4]);
+          eCtx.beginPath();
+          eCtx.moveTo(j1x, mrnaY + 4);
+          eCtx.quadraticCurveTo(midX, mrnaY - 46 - lift, j2x, mrnaY + 4);
+          eCtx.stroke();
+          eCtx.setLineDash([]);
+
+          for (let i = 0; i < 3; i++) {
+            pill(preInt[i], midX + (i - 1) * (pitch + 2), mrnaY - 12 - lift * 0.65, "#f97316", "#04101f", alpha, pitch - 3, 22);
+          }
+
+          // Two glowing spliceosome rings
+          for (const rx of [j1x, j2x]) {
+            eCtx.strokeStyle = "#fb7185";
+            eCtx.fillStyle = "rgba(244, 63, 94, 0.2)";
+            eCtx.lineWidth = 2.4;
+            eCtx.beginPath();
+            eCtx.arc(rx, mrnaY + 8, 13, 0, Math.PI * 2);
+            eCtx.fill();
+            eCtx.stroke();
+          }
+          eCtx.fillStyle = "#fda4af";
+          eCtx.font = "700 11px Inter, sans-serif";
+          eCtx.textAlign = "center";
+          eCtx.fillText(tc.spliceosome, midX, mrnaY + 40);
+          eCtx.restore();
+        }
+      } else {
+        // STAGE 3: TRANSLATION
+        const p = Math.min(1, (eProg - 0.64) / 0.36);
+        const mature = "AUGGUACCUAAAUAG"; // 15 bases (5 codons)
+        const mPitch = Math.min(22, (W - 44) / 15);
+        const totalW = 15 * mPitch;
+        const sx = (W - totalW) / 2 + mPitch / 2;
+        const strandY = H * 0.76;
+
+        const codonIdx = Math.min(4, Math.floor(p * 4.9));
+        const activeStartX = sx + codonIdx * 3 * mPitch - mPitch / 2;
+        const riboX = activeStartX + (3 * mPitch) / 2;
+
+        // Glowing rounded Ribosome housing
+        eCtx.save();
+        eCtx.shadowColor = "rgba(236, 72, 153, 0.45)";
+        eCtx.shadowBlur = 16;
+        eCtx.fillStyle = "rgba(131, 24, 67, 0.48)";
+        eCtx.strokeStyle = "#ec4899";
+        eCtx.lineWidth = 2.4;
+        eCtx.beginPath();
+        eCtx.roundRect(riboX - 36, strandY - 40, 72, 62, 22);
+        eCtx.fill();
+        eCtx.stroke();
+        eCtx.shadowBlur = 0;
+
+        // Highlight box on active 3-base codon
+        eCtx.strokeStyle = "#fde68a";
+        eCtx.lineWidth = 2;
+        eCtx.beginPath();
+        eCtx.roundRect(activeStartX + 1, strandY - 14, 3 * mPitch - 2, 28, 6);
+        eCtx.stroke();
+
+        eCtx.fillStyle = "#f9a8d4";
+        eCtx.font = "700 11px Inter, sans-serif";
+        eCtx.textAlign = "center";
+        eCtx.fillText(tc.ribosome, riboX, strandY + 38);
+        eCtx.restore();
+
+        // Mature mRNA bases
+        for (let i = 0; i < 15; i++) {
+          const isStop = i >= 12;
+          const isActive = i >= codonIdx * 3 && i < codonIdx * 3 + 3;
+          pill(
+            mature[i],
+            sx + i * mPitch,
+            strandY,
+            isStop ? "#f43f5e" : isActive ? "#fde047" : "#22d3ee",
+            "#04101f",
+            1,
+            mPitch - 3,
+            22
+          );
+        }
+
+        // Growing connected Amino Acid Chain above the ribosome
+        const builtCount = Math.min(4, Math.floor(p * 4.9));
+        const chainPoints = [];
+        for (let i = 0; i < builtCount; i++) {
+          const offset = builtCount - 1 - i;
+          const cx = riboX - offset * 34;
+          const cy = strandY - 56 - Math.sin(offset * 0.85) * 10;
+          chainPoints.push({ cx, cy, aa: TRANS_AA[i].aa, c: TRANS_AA[i].c });
+        }
+
+        if (chainPoints.length > 1) {
+          eCtx.save();
+          eCtx.strokeStyle = "rgba(226, 232, 240, 0.7)";
+          eCtx.lineWidth = 2.5;
+          eCtx.beginPath();
+          chainPoints.forEach((pt, idx) => idx === 0 ? eCtx.moveTo(pt.cx, pt.cy) : eCtx.lineTo(pt.cx, pt.cy));
+          eCtx.stroke();
+          eCtx.restore();
+        }
+
+        for (const pt of chainPoints) {
+          eCtx.save();
+          eCtx.shadowColor = pt.c;
+          eCtx.shadowBlur = 10;
+          eCtx.fillStyle = pt.c;
+          eCtx.beginPath();
+          eCtx.arc(pt.cx, pt.cy, 13.5, 0, Math.PI * 2);
+          eCtx.fill();
+          eCtx.shadowBlur = 0;
+          eCtx.strokeStyle = "rgba(255,255,255,0.6)";
+          eCtx.lineWidth = 1.2;
+          eCtx.stroke();
+          eCtx.fillStyle = "#fff";
+          eCtx.font = "800 9px Inter, sans-serif";
+          eCtx.textAlign = "center";
+          eCtx.textBaseline = "middle";
+          eCtx.fillText(pt.aa, pt.cx, pt.cy + 0.5);
+          eCtx.restore();
+        }
+      }
+    }
+
+    $("exprPlayBtn").addEventListener("click", () => { ePlaying = !ePlaying; setPlayIcon($("exprPlayBtn"), ePlaying); });
+    $("eProgress").addEventListener("input", (e) => { eProg = Number(e.target.value) / 100; updateExprMetrics(); drawExpression(); });
+    $("eSpeed").addEventListener("input", (e) => { eSpeed = Number(e.target.value); $("eSpeedVal").textContent = `${eSpeed.toFixed(1)}×`; });
+    $("eModeSelect").addEventListener("change", (e) => {
+      eMode = e.target.value;
+      if (eMode === "transcription") eProg = 0;
+      else if (eMode === "splicing") eProg = 0.36;
+      else if (eMode === "translation") eProg = 0.64;
+      updateExprMetrics(); drawExpression();
+    });
+
+    function resizeCanvases() {
+      const fit = (c, box) => {
+        const r = box.getBoundingClientRect();
+        if (!r.width) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = Math.round(r.width * dpr);
+        c.height = Math.round(r.height * dpr);
+        c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      fit(hCanvas, $("helixStage"));
+      fit(eCanvas, $("exprStage"));
+    }
+
+    window.addEventListener("resize", () => { resizeCanvases(); drawHelix(); drawExpression(); });
+
+    let lastTs = 0;
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      if (hPlaying && $("panel-helix").classList.contains("active")) {
+        hPhase += dt * 1.1; drawHelix();
+      }
+      if (ePlaying && $("panel-expression").classList.contains("active")) {
+        const [minP, maxP] =
+          eMode === "transcription" ? [0, 0.36] :
+          eMode === "splicing" ? [0.36, 0.64] :
+          eMode === "translation" ? [0.64, 1.0] : [0, 1.0];
+        eProg += dt * 0.08 * eSpeed;
+        if (eProg > maxP || eProg < minP) eProg = minP;
+        updateExprMetrics(); drawExpression();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    applyLanguage();
+    resizeCanvases();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

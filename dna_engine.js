@@ -52,40 +52,46 @@ export const ENZYMES = [
   { name:"KpnI", motif:"GGTACC" }, { name:"SmaI", motif:"CCCGGG" }
 ];
 
-const VALID_BASES = new Set(Object.keys(IUPAC_EXPANSION));
+const DNA_BASES = new Set(["A", "T", "G", "C"]);
+const RNA_BASES = new Set(["A", "U", "G", "C"]);
+const VALID_IUPAC_BASES = new Set(Object.keys(IUPAC_EXPANSION));
 const STOP_CODONS = new Set(["TAA", "TAG", "TGA"]);
 
-export function parseFastaInput(raw, { allowInvalid = false } = {}) {
+export function parseFastaInput(raw, { mode = "DNA", language = "en", allowIupac = false } = {}) {
+  const kind = String(mode).toUpperCase();
+  if (kind !== "DNA" && kind !== "RNA") throw new Error("Sequence mode must be DNA or RNA.");
   const lines = String(raw ?? "").split(/\r?\n/);
   let header = "Unnamed Sequence";
   const body = [];
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    if (trimmed.startsWith(">")) {
-      header = trimmed.slice(1).trim() || header;
-    } else {
-      body.push(trimmed);
-    }
+    if (trimmed.startsWith(">")) header = trimmed.slice(1).trim() || header;
+    else body.push(trimmed);
   }
-
-  // Match Python clean_sequence(): remove whitespace, but do not silently strip digits.
   const compact = body.join("").replace(/\s+/g, "").toUpperCase();
-  const invalid = [...new Set([...compact].filter(ch => !VALID_BASES.has(ch)))].sort();
-  if (invalid.length && !allowInvalid) {
-    throw new Error(`Invalid DNA character(s): ${invalid.join(", ")}`);
+  const standard = kind === "DNA" ? DNA_BASES : RNA_BASES;
+  const allowed = allowIupac && kind === "DNA" ? VALID_IUPAC_BASES : standard;
+  const invalidPositions = [];
+  [...compact].forEach((ch, index) => {
+    if (!allowed.has(ch)) invalidPositions.push({ character: ch, position: index + 1 });
+  });
+  if (!compact.length) throw new Error(language === "bn" ? "একটি sequence দিন।" : "Please enter a sequence.");
+  if (invalidPositions.length) {
+    const english = invalidPositions.map(item => `'${item.character}' at ${item.position}`).join(", ");
+    const bangla = invalidPositions.map(item => `'${item.character}' (অবস্থান ${item.position})`).join(", ");
+    const message = language === "bn"
+      ? `অবৈধ ${kind} sequence: ${bangla}। ${kind === "DNA" ? "শুধু A, T, G, C" : "শুধু A, U, G, C"} গ্রহণযোগ্য।`
+      : `Invalid ${kind} sequence: ${english}. Only ${kind === "DNA" ? "A, T, G, C" : "A, U, G, C"} are allowed.`;
+    const error = new Error(message);
+    error.invalidPositions = invalidPositions;
+    throw error;
   }
-  return {
-    header,
-    sequence: allowInvalid ? [...compact].filter(ch => VALID_BASES.has(ch)).join("") : compact,
-    invalid
-  };
+  return { header, sequence: compact, invalid: [], mode: kind };
 }
 
-export function validateSequence(sequence) {
-  const parsed = parseFastaInput(sequence);
-  if (!parsed.sequence) throw new Error("Please enter a DNA sequence.");
-  return parsed.sequence;
+export function validateSequence(sequence, options = {}) {
+  return parseFastaInput(sequence, options).sequence;
 }
 
 export function complement(sequence) {
@@ -139,13 +145,13 @@ export function translateDNA(sequence, {
 
 export function expectedBaseComposition(sequence) {
   const clean = String(sequence ?? "").toUpperCase();
-  const expected = { A:0, T:0, G:0, C:0 };
+  const expected = { A:0, T:0, U:0, G:0, C:0 };
   const rawCounts = {};
   let ambiguousCount = 0;
 
   for (const symbol of clean) {
     rawCounts[symbol] = (rawCounts[symbol] || 0) + 1;
-    const expansion = IUPAC_EXPANSION[symbol];
+    const expansion = symbol === "U" ? ["U"] : IUPAC_EXPANSION[symbol];
     if (!expansion) continue;
     if (expansion.length > 1) ambiguousCount++;
     const fraction = 1 / expansion.length;
@@ -157,7 +163,7 @@ export function expectedBaseComposition(sequence) {
   return {
     length, rawCounts, expected, ambiguousCount,
     gc: ((expected.G + expected.C) / denominator) * 100,
-    at: ((expected.A + expected.T) / denominator) * 100
+    at: ((expected.A + expected.T + expected.U) / denominator) * 100
   };
 }
 
@@ -165,7 +171,7 @@ export function calculateTm(sequence) {
   const { length, expected } = expectedBaseComposition(sequence);
   if (!length) return 0;
   if (length <= 13) {
-    return 2 * (expected.A + expected.T) + 4 * (expected.G + expected.C);
+    return 2 * (expected.A + expected.T + expected.U) + 4 * (expected.G + expected.C);
   }
   return 64.9 + 41 * ((expected.G + expected.C - 16.4) / length);
 }
@@ -204,9 +210,10 @@ export function findORFs(sequence, {
   sixFrame = true,
   minLength = 0,
   coordinateStyle = "strand",
-  sortBy = "genomic"
+  sortBy = "genomic",
+  allowIupac = false
 } = {}) {
-  const clean = validateSequence(sequence);
+  const clean = validateSequence(sequence, { allowIupac });
   if (!["strand", "genomic"].includes(coordinateStyle)) {
     throw new Error('coordinateStyle must be "strand" or "genomic".');
   }
@@ -300,31 +307,34 @@ export function findRestrictionSites(sequence, enzymes = ENZYMES) {
 }
 
 export function analyzeDNA(raw, {
+  mode = "DNA",
+  language = "en",
   sixFrame = true,
   minOrfLength = 0,
   coordinateStyle = "strand",
   sortBy = "genomic",
-  allowInvalid = false
+  allowIupac = false
 } = {}) {
-  const parsed = parseFastaInput(raw, { allowInvalid });
+  const parsed = parseFastaInput(raw, { mode, language, allowIupac });
   const sequence = parsed.sequence;
-  if (!sequence.length) throw new Error("Please enter a DNA sequence.");
+  const dnaSequence = sequence.replace(/U/g, "T");
 
   const composition = expectedBaseComposition(sequence);
   const tm = calculateTm(sequence);
-  const orfs = findORFs(sequence, {
-    sixFrame, minLength:minOrfLength, coordinateStyle, sortBy
+  const orfs = findORFs(dnaSequence, {
+    sixFrame, minLength:minOrfLength, coordinateStyle, sortBy, allowIupac
   });
-  const protein = translateDNA(sequence);
+  const protein = translateDNA(dnaSequence);
   const proteinMW = calculateProteinMW(protein);
 
   return {
     meta: {
-      engineVersion:"3.2-parity-candidate",
+      engineVersion:"3.3-strict-validation",
+      mode:parsed.mode,
       coordinateStyle, sortBy,
       mwConvention:"average_residue_mass_minus_water"
     },
-    header:parsed.header, sequence, invalid:parsed.invalid,
+    header:parsed.header, sequence, mode:parsed.mode, invalid:parsed.invalid,
     length:composition.length,
     ambiguousCount:composition.ambiguousCount,
     rawCounts:composition.rawCounts,
@@ -335,10 +345,10 @@ export function analyzeDNA(raw, {
       : "GC-based rough estimate; salt and strand concentration not supplied",
     dsMWkDa:(composition.length * 650) / 1000,
     sixFrame, orfs, protein, proteinMW,
-    mrna:sequence.replace(/T/g, "U"),
-    complement:complement(sequence),
-    reverseComplement:reverseComplement(sequence),
-    restrictionSites:findRestrictionSites(sequence)
+    mrna:parsed.mode === "RNA" ? sequence : sequence.replace(/T/g, "U"),
+    complement:parsed.mode === "RNA" ? [...sequence].map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : complement(sequence),
+    reverseComplement:parsed.mode === "RNA" ? [...sequence].reverse().map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : reverseComplement(sequence),
+    restrictionSites:parsed.mode === "RNA" ? [] : findRestrictionSites(dnaSequence)
   };
 }
 
@@ -351,6 +361,10 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     throw new TypeError("A completed analysis object is required.");
   }
   const bn = language === "bn";
+  const isRNA = analysis.mode === "RNA";
+  const startCodon = isRNA ? "AUG" : "ATG";
+  const stopCodons = isRNA ? new Set(["UAA", "UAG", "UGA"]) : STOP_CODONS;
+  const lengthUnit = isRNA ? "nt" : "bp";
   const gc = Number(analysis.gc);
   const gcLabel = !Number.isFinite(gc)
     ? (bn ? "তথ্য নেই" : "Unavailable")
@@ -365,38 +379,39 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     ? [...orfs].sort((a, b) => b.ntLen - a.ntLen || a.start - b.start)[0]
     : null;
   const enzymeNames = (analysis.restrictionSites || []).map(site => site.name);
+  const restrictionText = isRNA ? (bn ? "প্রযোজ্য নয় (RNA)" : "Not applicable to RNA") : (enzymeNames.length ? enzymeNames.join(", ") : (bn ? "পাওয়া যায়নি" : "None found"));
   const massText = analysis.proteinMW?.available && Number.isFinite(analysis.proteinMW.mwKDa)
     ? `${analysis.proteinMW.mwKDa.toFixed(3)} kDa`
     : (bn ? "অনির্ধারিত (X residue)" : "Unavailable (unknown residue)");
 
   const lines = bn ? [
     `সিকোয়েন্স: ${analysis.header || "Unnamed Sequence"}`,
-    `দৈর্ঘ্য: ${analysis.length} bp`,
+    `দৈর্ঘ্য: ${analysis.length} ${lengthUnit}`,
     `GC content: ${Number.isFinite(gc) ? gc.toFixed(2) + "%" : "N/A"} (${gcLabel})`,
     `Ambiguous IUPAC base: ${analysis.ambiguousCount ?? 0}`,
     `আনুমানিক Tm: ${Number.isFinite(analysis.tm) ? analysis.tm.toFixed(2) + " °C" : "N/A"}`,
     `Complete ORF: ${orfs.length}`,
     largest
       ? `বৃহত্তম ORF: Frame ${largest.frame}, ${largest.aaLen} aa, ${largest.mwAvailable === false ? "MW unavailable" : (largest.mwKDa?.toFixed(3) ?? "N/A") + " kDa"}`
-      : "সম্পূর্ণ ATG-to-stop ORF পাওয়া যায়নি।",
-    `শুরুতে ATG: ${analysis.sequence?.startsWith("ATG") ? "হ্যাঁ" : "না"}`,
-    `শেষে in-frame stop: ${analysis.sequence?.length % 3 === 0 && STOP_CODONS.has(analysis.sequence?.slice(-3)) ? "হ্যাঁ" : "না"}`,
-    `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "পাওয়া যায়নি"}`,
+      : `সম্পূর্ণ ${startCodon}-to-stop ORF পাওয়া যায়নি।`,
+    `শুরুতে ${startCodon}: ${analysis.sequence?.startsWith(startCodon) ? "হ্যাঁ" : "না"}`,
+    `শেষে in-frame stop: ${analysis.sequence?.length % 3 === 0 && stopCodons.has(analysis.sequence?.slice(-3)) ? "হ্যাঁ" : "না"}`,
+    `Restriction sites: ${restrictionText}`,
     `Frame +1 protein MW: ${massText}`,
     "নোট: Tm একটি আনুমানিক হিসাব; sequence context, salt ও strand concentration বিবেচিত নয়।"
   ] : [
     `Sequence: ${analysis.header || "Unnamed Sequence"}`,
-    `Length: ${analysis.length} bp`,
+    `Length: ${analysis.length} ${lengthUnit}`,
     `GC content: ${Number.isFinite(gc) ? gc.toFixed(2) + "%" : "N/A"} (${gcLabel})`,
     `Ambiguous IUPAC bases: ${analysis.ambiguousCount ?? 0}`,
     `Estimated Tm: ${Number.isFinite(analysis.tm) ? analysis.tm.toFixed(2) + " °C" : "N/A"}`,
     `Complete ORFs: ${orfs.length}`,
     largest
       ? `Largest ORF: Frame ${largest.frame}, ${largest.aaLen} aa, ${largest.mwAvailable === false ? "MW unavailable" : (largest.mwKDa?.toFixed(3) ?? "N/A") + " kDa"}`
-      : "No complete ATG-to-stop ORF found.",
-    `Starts with ATG: ${analysis.sequence?.startsWith("ATG") ? "Yes" : "No"}`,
-    `Ends with in-frame stop: ${analysis.sequence?.length % 3 === 0 && STOP_CODONS.has(analysis.sequence?.slice(-3)) ? "Yes" : "No"}`,
-    `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "None found"}`,
+      : `No complete ${startCodon}-to-stop ORF found.`,
+    `Starts with ${startCodon}: ${analysis.sequence?.startsWith(startCodon) ? "Yes" : "No"}`,
+    `Ends with in-frame stop: ${analysis.sequence?.length % 3 === 0 && stopCodons.has(analysis.sequence?.slice(-3)) ? "Yes" : "No"}`,
+    `Restriction sites: ${restrictionText}`,
     `Frame +1 protein MW: ${massText}`,
     "Note: GC status is a descriptive heuristic; Tm is an estimate and sequence context, salt and strand concentration are not modeled."
   ];

@@ -2,7 +2,7 @@ name: DNA Analyzer V3.2 Frontend, Engine and Parity Checks — final review
 
 on:
   push:
-    branches: ["main", "feature/**"]
+    branches: ["main", "feature/**", "feat/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:

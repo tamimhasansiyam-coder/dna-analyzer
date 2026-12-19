@@ -3,39 +3,160 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../dist"),mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml"};
-const server=createServer(async(req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname),target=path.resolve(root,"."+pathname);if(!target.startsWith(root))throw Error("Invalid path");const info=await stat(target),file=info.isDirectory()?path.join(target,"index.html"):target;res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(await readFile(file));}catch{res.writeHead(404);res.end("Not found");}});
-await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const browser=await chromium.launch({headless:true,args:["--no-sandbox"]}),url="http://127.0.0.1:"+server.address().port+"/",errors=[];
-try{const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow"}),page=await context.newPage();page.on("console",m=>{if(m.type()==="error")errors.push("console.error: "+m.text());});page.on("pageerror",e=>errors.push("pageerror: "+e.message));
-await page.goto(url,{waitUntil:"networkidle"});await page.waitForFunction(()=>window.__dnaAnalyzerReady===true);await page.evaluate(()=>navigator.serviceWorker?.ready);await page.reload({waitUntil:"networkidle"});await page.waitForFunction(()=>window.__dnaAnalyzerReady===true&&!!navigator.serviceWorker?.controller,{timeout:15000});
-const hd=await page.locator(".topbar").evaluate(el=>({w:el.getBoundingClientRect().width,s:el.scrollWidth,b:el.querySelector(".brand").getBoundingClientRect().right,m:el.querySelector("#menuToggle").getBoundingClientRect().left,stroke:el.querySelector("#menuToggle svg").getAttribute("stroke")}));if(hd.s>hd.w+1||hd.b>=hd.m||hd.stroke!=="#E8F4F8")throw Error("Mobile header overflow or low-contrast hamburger: "+JSON.stringify(hd));
-await page.locator("#menuToggle").click();
-await page.waitForFunction(()=>document.body.classList.contains("drawer-open")&&document.querySelector("#sideDrawer")?.getAttribute("aria-hidden")==="false",{timeout:3000}).catch(async()=>{const state=await page.evaluate(()=>({body:document.body.className,hidden:document.querySelector("#sideDrawer")?.hidden,aria:document.querySelector("#sideDrawer")?.getAttribute("aria-hidden"),visibility:getComputedStyle(document.querySelector("#sideDrawer")).visibility,display:getComputedStyle(document.querySelector("#sideDrawer")).display,expanded:document.querySelector("#menuToggle")?.getAttribute("aria-expanded")}));throw Error("Drawer click handler did not open: "+JSON.stringify(state));});
-await page.locator("#sideDrawer").waitFor({state:"visible",timeout:3000});const drawerPad=await page.locator("#sideDrawer").evaluate(el=>getComputedStyle(el).paddingTop);if(parseFloat(drawerPad)<20)throw Error("Drawer safe-area top padding too small: "+drawerPad);
-await page.locator("#languageToggle").click();if(await page.locator("html").getAttribute("lang")!=="bn"||(await page.locator('[data-i18n="inputLabel"]').textContent()).trim()!=="ইনপুট")throw Error("EN→বাংলা toggle failed");
-await page.locator("#languageToggle").click();if(await page.locator("html").getAttribute("lang")!=="en"||(await page.locator('[data-i18n="inputLabel"]').textContent()).trim()!=="INPUT")throw Error("বাংলা→EN toggle failed");
-await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="dark")throw Error("Dark theme failed");await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="light")throw Error("Light theme failed");
-await page.locator("#dnaLabToggle").click();if(await page.locator("#dnaLabWorkspace").isHidden())throw Error("DNA Lab open failed");
-for(const t of ["helix","mutation","expression"]){await page.locator('[data-lab-tab="'+t+'"]').click();if(await page.locator('[data-lab-panel="'+t+'"]').isHidden())throw Error("Lab tab failed: "+t);}
-// RNA-splicing and translation canvas regression checks.
-await page.locator('[data-stage="1"]').click();await page.locator("#exprProgress").evaluate(el=>{el.value="65";el.dispatchEvent(new Event("input",{bubbles:true}));});
-const spliceLabels=await page.locator("#expressionCanvas").evaluate(canvas=>{const ctx=canvas.getContext("2d"),w=canvas.width/(window.devicePixelRatio||1),h=canvas.height/(window.devicePixelRatio||1),pixels=ctx.getImageData(0,0,canvas.width,canvas.height);return {w,h};});if(!spliceLabels.w||!spliceLabels.h)throw Error("RNA splicing canvas not rendered");
-await page.locator('[data-stage="2"]').click();await page.locator("#exprProgress").evaluate(el=>{el.value="65";el.dispatchEvent(new Event("input",{bubbles:true}));});
-const chainPixels=await page.locator("#expressionCanvas").evaluate(canvas=>{const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,scale=canvas.width/canvas.getBoundingClientRect().width,split=canvas.getBoundingClientRect().width*.59*scale,ribY=canvas.getBoundingClientRect().height*.48*scale,im=ctx.getImageData(0,0,w,h),colors=[[52,211,153],[96,165,250],[251,191,36],[167,139,250]];let count=0;for(let y=0;y<Math.max(0,ribY-32*scale);y++)for(let x=Math.floor(split+5*scale);x<w-5*scale;x++){const k=(y*w+x)*4,r=im.data[k],g=im.data[k+1],b=im.data[k+2];if(colors.some(c=>Math.abs(r-c[0])<5&&Math.abs(g-c[1])<5&&Math.abs(b-c[2])<5))count++;}return count;});if(chainPixels<180)throw Error("Translation amino-acid chain not visible above ribosome: "+chainPixels+" pixels");
-// Re-test global language/theme controls after DNA Lab has initialized its canvas module.
-await page.locator("#menuToggle").click();await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));await page.locator("#sideDrawer").waitFor({state:"visible"});await page.waitForTimeout(320);
-await page.locator("#languageToggle").click();if(await page.locator("html").getAttribute("lang")!=="bn")throw Error("Post-Lab Bangla toggle failed");
-await page.locator("#languageToggle").click();if(await page.locator("html").getAttribute("lang")!=="en")throw Error("Post-Lab English toggle failed");
-await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="dark"||!await page.locator("#themeIcon svg").count())throw Error("Post-Lab dark/SVG icon toggle failed");
-await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="light")throw Error("Post-Lab light toggle failed");
-await page.locator("#drawerClose").click();await page.waitForTimeout(320);
-await page.locator("#labBack").click();if(await page.locator("#dnaLabWorkspace").isVisible())throw Error("Analyzer back navigation failed");
-await page.locator("#menuToggle").click();await page.locator("#sideDrawer").waitFor({state:"visible"});await page.waitForTimeout(320);await page.locator("#drawerAnalyzer").click();if(await page.locator("#analyzerInput").isHidden())throw Error("Sequence Analyzer nav failed");
-const drawerShortcutCount=await page.locator("#sideDrawer [data-drawer-tool]").count();if(drawerShortcutCount!==0)throw Error("Redundant DNA Lab drawer shortcuts remain: "+drawerShortcutCount);
-for(const t of ["helix","mutation","expression"]){if(await page.locator('#dnaLabWorkspace [data-lab-tab="'+t+'"]').count()!==1)throw Error("DNA Lab internal tab missing: "+t);}
 
-await page.locator("#menuToggle").click();await page.locator("#sideDrawer").waitFor({state:"visible"});await page.waitForTimeout(320);await page.locator("#drawerBackdrop").click({position:{x:8,y:400}});await page.waitForTimeout(300);if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
-const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v4")||cache.keys.includes("dna-analyzer-pwa-v3"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
-await page.setViewportSize({width:1365,height:900});await page.locator("#menuToggle").click();if(!await page.locator("#sideDrawer").isVisible())throw Error("Desktop drawer failed");await page.locator("#drawerClose").click();await page.waitForTimeout(300);if(errors.length)throw Error(errors.join("\n"));
-console.log("PASS: zero console.error/pageerror; mobile+desktop drawer; EN→বাংলা→EN; dark/light; DNA Lab; all 3 tools; SW cache v4.");await context.close();
-}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../dist");
+const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml"};
+const server=createServer(async(req,res)=>{
+  try{
+    const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+    if(!pathname.startsWith("/"))throw Error("Invalid path");
+    // Match Cloudflare Pages' canonical 308 redirect for standalone HTML files.
+    if(pathname==="/dna-lab-simulators.html"){res.writeHead(308,{Location:"/dna-lab-simulators","Cache-Control":"no-store"});res.end();return;}
+    let target=path.resolve(root,"."+pathname);
+    if(!target.startsWith(root))throw Error("Invalid path");
+    let file;
+    try{const info=await stat(target);file=info.isDirectory()?path.join(target,"index.html"):target;}
+    catch{const htmlTarget=target+".html";const info=await stat(htmlTarget);if(!info.isFile())throw Error("Not a file");file=htmlTarget;}
+    res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream","Cache-Control":"no-store"});
+    res.end(await readFile(file));
+  }catch{res.writeHead(404);res.end("Not found");}
+});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const url="http://127.0.0.1:"+server.address().port+"/",errors=[];
+try{
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow"});
+  const page=await context.newPage();
+  page.on("console",m=>{if(m.type()==="error")errors.push("console.error: "+m.text());});
+  page.on("pageerror",e=>errors.push("pageerror: "+e.message));
+  await page.goto(url,{waitUntil:"networkidle"});
+  await page.waitForFunction(()=>window.__dnaAnalyzerReady===true);
+  await page.evaluate(()=>navigator.serviceWorker?.ready);
+  await page.reload({waitUntil:"networkidle"});
+  await page.waitForFunction(()=>window.__dnaAnalyzerReady===true&&!!navigator.serviceWorker?.controller,{timeout:15000});
+
+  const header=await page.locator(".topbar").evaluate(el=>({width:el.getBoundingClientRect().width,scroll:el.scrollWidth,brandRight:el.querySelector(".brand").getBoundingClientRect().right,menuLeft:el.querySelector("#menuToggle").getBoundingClientRect().left,stroke:el.querySelector("#menuToggle svg").getAttribute("stroke")}));
+  if(header.scroll>header.width+1||header.brandRight>=header.menuLeft||header.stroke!=="#E8F4F8")throw Error("Mobile header regression: "+JSON.stringify(header));
+
+  await page.locator("#menuToggle").click();
+  await page.waitForFunction(()=>document.body.classList.contains("drawer-open")&&document.querySelector("#sideDrawer")?.getAttribute("aria-hidden")==="false",{timeout:3000});
+  await page.locator("#sideDrawer").waitFor({state:"visible"});
+  const drawerPad=await page.locator("#sideDrawer").evaluate(el=>getComputedStyle(el).paddingTop);
+  if(parseFloat(drawerPad)<20)throw Error("Drawer safe-area top padding too small: "+drawerPad);
+
+  await page.locator("#languageToggle").click();
+  if(await page.locator("html").getAttribute("lang")!=="bn"||(await page.locator('[data-i18n="inputLabel"]').textContent()).trim()!=="ইনপুট")throw Error("EN→বাংলা toggle failed");
+  await page.locator("#languageToggle").click();
+  if(await page.locator("html").getAttribute("lang")!=="en"||(await page.locator('[data-i18n="inputLabel"]').textContent()).trim()!=="INPUT")throw Error("বাংলা→EN toggle failed");
+  await page.locator("#themeToggle").click();
+  if(await page.locator("body").getAttribute("data-theme")!=="dark")throw Error("Dark theme failed");
+  await page.locator("#themeToggle").click();
+  if(await page.locator("body").getAttribute("data-theme")!=="light")throw Error("Light theme failed");
+
+  await page.locator("#dnaLabToggle").click();
+  if(await page.locator("#dnaLabWorkspace").isHidden())throw Error("DNA Lab workspace did not open");
+  const lab=page.frameLocator("#dnaLabFrame");
+  await lab.locator(".app").waitFor({state:"visible",timeout:8000});
+  const framePath=await page.locator("#dnaLabFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
+  if(!framePath.endsWith("/dna-lab-simulators"))throw Error("Iframe did not use Cloudflare's canonical extensionless route: "+framePath);
+  if(await lab.locator(".tabs .tab-btn").count()!==3)throw Error("Embedded DNA Lab must expose all three tabs");
+
+  // The drawer is the only language control; it drives all Lab simulator text.
+  const labHeaderCount=await lab.locator(".header, .lang-switch, #btnEn, #btnBn").count();
+  if(labHeaderCount!==0)throw Error("Duplicate inner DNA Lab header or language switcher remains");
+  if(await lab.locator("html").getAttribute("lang")!=="en"||(await lab.locator('[data-tab="helix"]').textContent()).trim()!=="Helix")throw Error("Global English state did not initialize the embedded Lab");
+  await page.locator("#menuToggle").click();
+  await page.locator("#sideDrawer").waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
+  await page.locator("#languageToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.lang==="bn",null,{timeout:5000}).catch(()=>{throw Error("Global বাংলা switch did not synchronize embedded DNA Lab");});
+  if((await lab.locator('[data-tab="helix"]').textContent()).trim()!=="হেলিক্স")throw Error("Embedded Lab tab labels did not switch to বাংলা");
+  await page.locator("#languageToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.lang==="en",null,{timeout:5000}).catch(()=>{throw Error("Global English switch did not synchronize embedded DNA Lab");});
+  await page.locator("#themeToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.dataset.theme==="dark",null,{timeout:5000}).catch(()=>{throw Error("Global dark theme did not synchronize embedded Lab");});
+  await page.locator("#themeToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.dataset.theme==="light",null,{timeout:5000}).catch(()=>{throw Error("Global light theme did not synchronize embedded Lab");});
+  const labColors=await lab.locator("body, .card, .metrics").evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+  if(labColors[0]!=="rgb(243, 247, 250)"||labColors[1]!=="rgb(255, 255, 255)"||labColors[2]!=="rgb(237, 243, 247)")throw Error("Light theme surfaces were not applied inside DNA Lab: "+JSON.stringify(labColors));
+  await page.locator("#drawerClose").click();
+  await page.waitForTimeout(320);
+
+  await lab.locator('[data-tab="mutation"]').click();
+  await lab.locator("#mPreset").selectOption("missense");
+  const hbb=await lab.locator("#refInput, #sampleInput").evaluateAll(els=>els.map(el=>el.value));
+  if(hbb[0]!=="ATGGTGCACCTGACTCCTGAGGAGAAG"||hbb[1]!=="ATGGTGCACCTGACTCCTGTGGAGAAG")throw Error("HBB Sickle Cell preset sequences are incorrect: "+JSON.stringify(hbb));
+  const hbbProtein=await lab.locator("#alignGrid .aa-row").evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll(".aa-pill"),pill=>pill.textContent.trim())));
+  const expectedRef=["Met","Val","His","Leu","Thr","Pro","Glu","Glu","Lys"],expectedSample=["Met","Val","His","Leu","Thr","Pro","Val","Glu","Lys"];
+  if(JSON.stringify(hbbProtein[0])!==JSON.stringify(expectedRef)||JSON.stringify(hbbProtein[1])!==JSON.stringify(expectedSample))throw Error("HBB preset translation mismatch: "+JSON.stringify(hbbProtein));
+  if((await lab.locator("#posInfo").textContent()).trim()!=="Pos 20: A → T")throw Error("HBB preset must highlight nucleotide 20 A → T");
+
+  await lab.locator('[data-tab="helix"]').click();
+  await lab.locator("#hSeqInput").fill("ATGR");
+  await lab.locator(".lab-validation-error:visible").first().waitFor({state:"visible"});
+  if((await lab.locator("#hGc").textContent()).trim()!=="—"||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("R")||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("4"))throw Error("Invalid helix DNA must show the invalid base and position and hide GC metrics");
+  await lab.locator("#hSeqInput").fill("ATGCGTACGTAG");
+  await lab.locator('[data-tab="mutation"]').click();
+  await lab.locator("#refInput").fill("ATGM");
+  await lab.locator(".lab-validation-error:visible").first().waitFor({state:"visible"});
+  if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!==""||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("M")||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("4"))throw Error("Invalid mutation DNA must report the character and position and clear all output");
+  await lab.locator("#mPreset").selectOption("missense");
+
+  const removedShortcuts=await page.locator("[data-drawer-tool]").count();
+  if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
+
+  await page.locator("#menuToggle").click();
+  await page.locator("#sideDrawer").waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
+  await page.locator("#drawerAnalyzer").click();
+  if(await page.locator("#analyzerInput").isHidden()||!await page.locator("#dnaLabWorkspace").isHidden())throw Error("Analyzer workspace navigation failed");
+
+  // Strict DNA/RNA validation must block every result on invalid input.
+  await page.locator("#sequenceMode").selectOption("DNA");
+  await page.locator("#sequenceInput").fill("ATGR");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>document.querySelector("#statusMessage")?.textContent.includes("'R' at 4"));
+  if(!await page.locator("#results").isHidden())throw Error("Invalid DNA must not display analysis results");
+  await page.locator("#sequenceMode").selectOption("RNA");
+  await page.locator("#sequenceInput").fill("AUGGCUUAA");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>!document.querySelector("#results")?.hidden,{timeout:5000});
+  if((await page.locator("#kpiLength").textContent()).trim()!=="9"||(await page.locator("#proteinSequence").textContent()).trim()!=="MA")throw Error("Valid RNA analysis output mismatch");
+  await page.locator("#sequenceInput").fill("AUGT");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>document.querySelector("#statusMessage")?.textContent.includes("'T' at 4"));
+  if(!await page.locator("#results").isHidden())throw Error("Invalid RNA must not display stale or new results");
+  await page.locator("#sequenceMode").selectOption("DNA");
+  await page.locator("#sequenceInput").fill("ATGC");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>!document.querySelector("#results")?.hidden,{timeout:5000});
+
+  await page.locator("#menuToggle").click();
+  await page.locator("#sideDrawer").waitFor({state:"visible"});
+  await page.locator("#drawerBackdrop").click({position:{x:8,y:400}});
+  await page.waitForTimeout(320);
+  if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
+
+  const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));
+  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v8")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
+
+  await page.setViewportSize({width:1365,height:900});
+  await page.locator("#menuToggle").click();
+  if(!await page.locator("#sideDrawer").isVisible())throw Error("Desktop drawer failed");
+  await page.locator("#drawerClose").click();
+  await page.waitForTimeout(320);
+
+  // The legacy .html deep link must follow Pages' 308 and still load the standalone lab.
+  const legacyContext=await browser.newContext();const legacy=await legacyContext.newPage();
+  const response=await legacy.goto(url+"dna-lab-simulators.html",{waitUntil:"networkidle"});
+  if(response?.status()!==200||!legacy.url().endsWith("/dna-lab-simulators"))throw Error("Legacy .html route did not resolve to canonical DNA Lab URL: "+legacy.url());
+  if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
+
+  if(errors.length)throw Error(errors.join("\\n"));
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; all three tabs; legacy .html deep link; PWA cache v8; zero console/page errors.");
+  await legacyContext.close();
+  await context.close();
+}finally{
+  await browser.close();
+  await new Promise(resolve=>server.close(resolve));
+}

@@ -6,19 +6,53 @@ import {
   reverseComplement, translateCodon, translateDNA
 } from "../dna_engine.js";
 
-test("accepts all 15 standard IUPAC symbols", () => {
-  assert.equal(parseFastaInput("ARYSWKMBDHVN").sequence, "ARYSWKMBDHVN");
+test("strict DNA mode rejects ambiguity codes, RNA bases, protein letters, digits and symbols", () => {
+  assert.equal(parseFastaInput("ATGC").sequence, "ATGC");
+  for (const value of ["ATGR", "ATGN", "ATGV", "ATGU", "ATGM", "ATG1", "ATG!"]) {
+    assert.throws(() => parseFastaInput(value), /Invalid DNA sequence/);
+  }
+  assert.throws(() => parseFastaInput("ATGR"), error =>
+    error.invalidPositions?.[0]?.character === "R" && error.invalidPositions?.[0]?.position === 4
+  );
 });
 
-test("rejects invalid symbols, including digits, by default", () => {
-  assert.throws(() => parseFastaInput("ATG12"), /Invalid DNA character/);
-  assert.throws(() => parseFastaInput("ATGX"), /Invalid DNA character/);
+test("RNA mode accepts only A, U, G, C and rejects DNA T", () => {
+  assert.equal(parseFastaInput("AUGC", { mode:"RNA" }).sequence, "AUGC");
+  assert.throws(() => parseFastaInput("ATGC", { mode:"RNA" }), /Invalid RNA sequence/);
+  assert.throws(() => parseFastaInput("AUGT", { mode:"RNA" }), /Invalid RNA sequence/);
+  assert.throws(() => parseFastaInput("AUGN", { mode:"RNA" }), /Invalid RNA sequence/);
 });
 
-test("allowInvalid sanitizes and reports invalid symbols", () => {
-  const parsed = parseFastaInput("ATGX!", { allowInvalid:true });
-  assert.equal(parsed.sequence, "ATG");
-  assert.deepEqual(parsed.invalid, ["!", "X"]);
+test("T and U cannot be mixed; invalid positions are reported in Bangla", () => {
+  assert.throws(() => parseFastaInput("ATUGC"), /Invalid DNA sequence/);
+  assert.throws(() => parseFastaInput("AUGTC", { mode:"RNA", language:"bn" }), error =>
+    /অবস্থান 4/.test(error.message) && /শুধু A, U, G, C/.test(error.message)
+  );
+});
+
+test("IUPAC parity remains available only through explicit allowIupac", () => {
+  assert.equal(parseFastaInput("ARYSWKMBDHVN", { allowIupac:true }).sequence, "ARYSWKMBDHVN");
+  assert.throws(() => parseFastaInput("ARYSWKMBDHVN"), /Invalid DNA sequence/);
+});
+
+test("invalid input is never sanitized or partially analyzed", () => {
+  assert.throws(() => analyzeDNA("ATGX"), /Invalid DNA sequence/);
+  assert.throws(() => analyzeDNA("ATGC", { mode:"RNA" }), /Invalid RNA sequence/);
+  const rna = analyzeDNA("AUGGCUUAA", { mode:"RNA" });
+  assert.equal(rna.mode, "RNA");
+  assert.equal(rna.length, 9);
+  assert.equal(rna.gc, 33.33333333333333);
+  assert.equal(rna.protein, "MA");
+  assert.deepEqual(rna.restrictionSites, []);
+  const summary = generateSummary(rna);
+  assert.match(summary.text, /Length: 9 nt/);
+  assert.match(summary.text, /Starts with AUG: Yes/);
+  assert.match(summary.text, /Ends with in-frame stop: Yes/);
+});
+test("explicit IUPAC opt-in remains consistent through full analysis", () => {
+  const analysis = analyzeDNA("ATGGCNTAA", { allowIupac:true });
+  assert.equal(analysis.ambiguousCount, 1);
+  assert.ok(analysis.orfs.some(orf => orf.protein === "MA"));
 });
 
 test("IUPAC complement and reverse complement", () => {
