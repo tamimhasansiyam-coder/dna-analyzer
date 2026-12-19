@@ -219,9 +219,9 @@ async function loadFastaFile(file){
   }
 }
 function init(){
- const drawer=$("#sideDrawer"),backdrop=$("#drawerBackdrop"),menu=$("#menuToggle");
- const openDrawer=()=>{drawer.hidden=false;backdrop.hidden=false;drawer.inert=false;drawer.setAttribute("aria-hidden","false");document.body.classList.add("drawer-open");menu.setAttribute("aria-expanded","true");menu.setAttribute("aria-label","Close menu");$("#drawerClose").focus();};
- const closeDrawer=()=>{document.body.classList.remove("drawer-open");drawer.setAttribute("aria-hidden","true");drawer.inert=true;menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu");window.setTimeout(()=>{if(!document.body.classList.contains("drawer-open")){drawer.hidden=true;backdrop.hidden=true;}},260);};
+ const drawer=$("#sideDrawer"),backdrop=$("#drawerBackdrop"),menu=$("#menuToggle");let drawerCloseTimer=0;
+ const openDrawer=()=>{if(drawerCloseTimer){window.clearTimeout(drawerCloseTimer);drawerCloseTimer=0;}drawer.hidden=false;backdrop.hidden=false;drawer.inert=false;drawer.setAttribute("aria-hidden","false");document.body.classList.add("drawer-open");menu.setAttribute("aria-expanded","true");menu.setAttribute("aria-label","Close menu");$("#drawerClose").focus();};
+ const closeDrawer=()=>{document.body.classList.remove("drawer-open");drawer.setAttribute("aria-hidden","true");drawer.inert=true;menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu");if(drawerCloseTimer)window.clearTimeout(drawerCloseTimer);drawerCloseTimer=window.setTimeout(()=>{drawerCloseTimer=0;if(!document.body.classList.contains("drawer-open")){drawer.hidden=true;backdrop.hidden=true;}},300);};
  menu.addEventListener("click",()=>document.body.classList.contains("drawer-open")?closeDrawer():openDrawer());$("#drawerClose").addEventListener("click",closeDrawer);backdrop.addEventListener("click",closeDrawer);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("drawer-open")){closeDrawer();menu.focus();}});
  $("#drawerAnalyzer").addEventListener("click",()=>{closeDrawer();switchWorkspace("analyzer");});
