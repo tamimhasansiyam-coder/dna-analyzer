@@ -54,7 +54,7 @@ class SequenceCoreTests(unittest.TestCase):
 
     def test_report_marks_unknown_residue_mass_unavailable(self):
         report = analyze_sequence("ATGNNNTAA")
-        self.assertIn("Molecular Weight", report)
+        self.assertIn("MOLECULAR WEIGHT", report)
         self.assertIn("Unavailable: unresolved amino-acid residue(s) (X)", report)
 
     def test_gc_expected_for_ambiguous_base(self):
