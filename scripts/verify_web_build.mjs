@@ -28,6 +28,7 @@ const distFiles = await assertNoDemoContent(root, "dist/");
 console.log("Demo-free source and production output:", sourceFiles.length, "web files;", distFiles.length, "dist files.");
 const html = await read("index.html");
 const app = await read("app.js");
+const lab = await read("dna_lab.js");
 const sw = await read("sw.js");
 const css = await read("theme.css");
 const manifest = JSON.parse(await read("manifest.json"));
@@ -73,13 +74,13 @@ if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes("ca
 if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
 const visualChecks = [
-  ["DNA Lab pill nowrap", html.includes('class="icon-button dna-lab-pill"') && theme.includes(".dna-lab-pill{white-space:nowrap;flex-shrink:0")],
-  ["compact single-line brand subtitle", theme.includes(".brand small{white-space:nowrap;font-size:9px;letter-spacing:.075em")],
-  ["dark radial canvas", css.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)")],
-  ["single horizontal alignment scroller", css.includes(".lab-align-scroll{") && css.includes("overflow-x:auto")],
-  ["codon amino-acid pills", css.includes(".lab-aa-pill.changed")],
-  ["canvas scene components", app.includes("const split=w*.59") && app.includes("PRE_MRNA") && app.includes("MATURE_MRNA") && app.includes("RNA") && app.includes("STOP · UAG")],
-  ["reduced-motion and hidden-tab animation guards", app.includes("reduce?.matches") && app.includes("document.hidden")]
+  ["DNA Lab pill nowrap", html.includes('class="icon-button dna-lab-pill"') && css.includes(".dna-lab-pill{white-space:nowrap;flex-shrink:0")],
+  ["compact single-line brand subtitle", css.includes(".brand small{white-space:nowrap;font-size:9px;letter-spacing:.075em")],
+  ["dark radial canvas", css.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)") && lab.includes("#0F2138")],
+  ["single horizontal alignment scroller", css.includes(".lab-align-scroll{") && css.includes("overflow-x:auto") && lab.includes("lab-align-scroll")],
+  ["codon amino-acid pills", css.includes(".lab-aa-pill.changed") && lab.includes("lab-aa-pill")],
+  ["canvas scene components", lab.includes("const split=w*.59") && lab.includes("PRE_MRNA") && lab.includes("MATURE_MRNA") && lab.includes("RNA") && lab.includes("STOP · UAG")],
+  ["reduced-motion and hidden-tab animation guards", lab.includes("reduce?.matches") && lab.includes("document.hidden")]
 ];
 for (const [name, passed] of visualChecks) if (!passed) throw new Error("DNA Lab visual regression: " + name);
 console.log("DNA Lab visual system, alignment layout and scientific canvas scenes: PASS");
