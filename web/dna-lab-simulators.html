@@ -415,7 +415,8 @@
     </section>
   </div>
 
-  <script>
+  <script type="module">
+    import { validateSequence } from "./dna_engine.js";
     /* ============================================================
        CENTRALIZED BILINGUAL DICTIONARY (100% EN <-> বাংলা SWITCH)
        ============================================================ */
@@ -619,19 +620,7 @@
     const $ = (id) => document.getElementById(id);
     const t = () => I18N[lang];
     function validateLabDNA(raw, field = "DNA") {
-      const sequence = String(raw ?? "").replace(/\\s+/g, "").toUpperCase();
-      const invalid = [...sequence].map((character, index) => ({ character, position:index + 1 }))
-        .filter(item => !"ATGC".includes(item.character));
-      if (!sequence) throw new Error(lang === "bn" ? field + " sequence দিন।" : "Enter the " + field + " sequence.");
-      if (invalid.length) {
-        const details = invalid.map(item => lang === "bn"
-          ? "'" + item.character + "' (অবস্থান " + item.position + ")"
-          : "'" + item.character + "' at " + item.position).join(", ");
-        throw new Error(lang === "bn"
-          ? "অবৈধ DNA sequence: " + details + "। শুধু A, T, G, C গ্রহণযোগ্য।"
-          : "Invalid DNA sequence: " + details + ". Only A, T, G, C are allowed.");
-      }
-      return sequence;
+      return validateSequence(raw, { mode:"DNA", language:lang });
     }
     function setLabFieldError(input, message) {
       const host = input.parentElement;
