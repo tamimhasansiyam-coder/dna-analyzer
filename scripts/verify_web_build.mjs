@@ -29,6 +29,7 @@ console.log("Demo-free source and production output:", sourceFiles.length, "web 
 const html = await read("index.html");
 const app = await read("app.js");
 const lab = await read("dna_lab.js");
+const labCss = await read("dna_lab.css");
 const sw = await read("sw.js");
 const css = await read("theme.css");
 const manifest = JSON.parse(await read("manifest.json"));
@@ -76,9 +77,9 @@ console.log("PWA manifest, icon variants, offline shell and relative service-wor
 const visualChecks = [
   ["DNA Lab pill nowrap", html.includes('class="icon-button dna-lab-pill"') && css.includes(".dna-lab-pill{white-space:nowrap;flex-shrink:0")],
   ["compact single-line brand subtitle", css.includes(".brand small{white-space:nowrap;font-size:9px;letter-spacing:.075em")],
-  ["dark radial canvas", css.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)") && lab.includes("#0F2138")],
-  ["single horizontal alignment scroller", css.includes(".lab-align-scroll{") && css.includes("overflow-x:auto") && lab.includes("lab-align-scroll")],
-  ["codon amino-acid pills", css.includes(".lab-aa-pill.changed") && lab.includes("lab-aa-pill")],
+  ["dark radial canvas", labCss.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)") && lab.includes("#0F2138")],
+  ["single horizontal alignment scroller", labCss.includes(".lab-align-scroll{") && labCss.includes("overflow-x:auto") && lab.includes("lab-align-scroll")],
+  ["codon amino-acid pills", labCss.includes(".lab-aa-pill.changed") && lab.includes("lab-aa-pill")],
   ["canvas scene components", lab.includes("const split=w*.59") && lab.includes("PRE_MRNA") && lab.includes("MATURE_MRNA") && lab.includes("RNA") && lab.includes("STOP · UAG")],
   ["reduced-motion and hidden-tab animation guards", lab.includes("reduce?.matches") && lab.includes("document.hidden")]
 ];
