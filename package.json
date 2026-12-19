@@ -1,0 +1,8 @@
+{
+  "name": "dna-analyzer-v3",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:js": "node --test tests/js_engine.test.mjs"
+  }
+}
