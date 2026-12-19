@@ -42,6 +42,7 @@ function setTheme(theme){
     : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>';
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#07111F":"#0A1526";
   const themeToggle=$("#themeToggle");if(themeToggle){themeToggle.setAttribute("aria-pressed",String(theme==="dark"));themeToggle.setAttribute("aria-label",theme==="dark"?"Switch to light mode":"Switch to dark mode");const label=$("#themeModeLabel");if(label)label.textContent=theme==="dark"?"Dark mode":"Light mode";}
+  syncEmbeddedLabTheme();
 }
 function switchTab(name){
   document.querySelectorAll(".tab").forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
@@ -49,9 +50,14 @@ function switchTab(name){
   disposeIndicator?.();disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
 }
 function syncEmbeddedLabLanguage(){
+  dnaLabFrame?.contentWindow?.setLabLanguage?.(state.language);
+}
+function syncEmbeddedLabTheme(){
   const doc=dnaLabFrame?.contentDocument;
-  const button=doc?.getElementById(state.language==="bn"?"btnBn":"btnEn");
-  if(button&&!button.classList.contains("active"))button.click();
+  if(!doc?.documentElement)return;
+  const theme=document.body.dataset.theme||"light";
+  doc.documentElement.dataset.theme=theme;
+  doc.defaultView?.setLabTheme?.(theme);
 }
 function selectEmbeddedLabTool(tool){
   pendingLabTool=tool;
@@ -82,13 +88,9 @@ function ensureDNALab(){
       const doc=dnaLabFrame.contentDocument;
       if(!doc||!(/\/dna-lab-simulators(?:\.html)?\/?$/.test(doc.location.pathname))||doc.readyState!=="complete")return;
       embeddedLabReady=true;
-      for(const [id,language] of [["btnEn","en"],["btnBn","bn"]]){
-        doc?.getElementById(id)?.addEventListener("click",()=>{
-          if(state.language!==language){state.language=language;setLanguage();}
-        });
-      }
       resizeEmbeddedLab();
       syncEmbeddedLabLanguage();
+      syncEmbeddedLabTheme();
       selectEmbeddedLabTool(pendingLabTool);
     };
     dnaLabFrame.addEventListener("load",initializeEmbeddedLab);
