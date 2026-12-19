@@ -50,7 +50,7 @@ if (!html.includes('src="./dna-lab-simulators"') || html.includes('src="./dna-la
 if (!app.includes(String.raw`/\/dna-lab-simulators(?:\.html)?\/?$/`)) throw new Error("Embedded DNA Lab readiness must accept Cloudflare canonical and legacy paths.");
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary") || !app.includes("validateSequence") || !app.includes("mode:state.mode")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
 if (!html.includes('id="sequenceMode"') || !html.includes('value="RNA"') || !app.includes('validateSequence(raw,{mode:state.mode,language:state.language})')) throw new Error("Strict DNA/RNA mode and validation preflight are missing.");
-if (labPage.includes('.replace(/[^ATGC]/g, "")') || !labPage.includes("validateLabDNA") || !labPage.includes("lab-validation-error")) throw new Error("DNA Lab must reject invalid input without silent stripping.");
+if (labPage.includes('.replace(/[^ATGC]/g, "")') || !labPage.includes("validateLabDNA") || !labPage.includes("lab-validation-error") || !labPage.includes('import { validateSequence } from "./dna_engine.js";')) throw new Error("DNA Lab must reject invalid input without silent stripping.");
 const engine = await read("dna_engine.js");
 if (!engine.includes('allowIupac = false') || !engine.includes('const DNA_BASES = new Set(["A", "T", "G", "C"])') || !engine.includes('const RNA_BASES = new Set(["A", "U", "G", "C"])') || !engine.includes("invalidPositions")) throw new Error("Shared strict DNA/RNA validation layer is incomplete.");
 const frontendSource = app + html;
