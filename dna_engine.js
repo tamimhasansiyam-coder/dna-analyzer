@@ -274,8 +274,10 @@ export function findORFs(sequence, {
     results.sort((a, b) => b.ntLen - a.ntLen || a.start - b.start);
   } else {
     // Python reference sorts by (ORF.start, strand, zero-based frame).
+    // Match Python's (genomic_start, strand, zero-based frame) sort,
+    // independent of the presentation coordinateStyle.
     results.sort((a, b) =>
-      a.start - b.start ||
+      a.genomicStart - b.genomicStart ||
       a.strand.localeCompare(b.strand) ||
       a.frameIndex - b.frameIndex
     );
