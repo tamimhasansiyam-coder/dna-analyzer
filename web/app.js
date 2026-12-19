@@ -1,4 +1,4 @@
-import { analyzeDNA, generateSummary, AA3, ENZYMES } from "./dna_engine.js";
+import { analyzeDNA, generateSummary, validateSequence, AA3, ENZYMES } from "./dna_engine.js";
 import { animateValue, animateDonut, observeTabIndicator, copyText, scheduleElement } from "./ui_animations.js";
 
 const $ = selector => document.querySelector(selector);
@@ -231,6 +231,7 @@ function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 async function runAnalysis({scroll=true}={}){
   const raw=$("#sequenceInput").value;
   if(!raw.trim()){setStatus(t("empty"),"error");const input=$("#sequenceInput");input.classList.add("shake");scheduleElement(input,()=>input.classList.remove("shake"),350);return;}
+  try{validateSequence(raw,{mode:state.mode,language:state.language});}catch(error){clearPreviousResults();setStatus(error instanceof Error?error.message:"Invalid sequence.","error");return;}
   const button=$("#analyzeButton"),label=button.querySelector(".button-label"),spinner=button.querySelector(".button-spinner"),scan=$("#sequenceBox"),reduced=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   button.disabled=true;button.classList.add("is-loading");spinner.hidden=false;scan.classList.toggle("scanning",!reduced);
   const originalLabel=label.textContent;
