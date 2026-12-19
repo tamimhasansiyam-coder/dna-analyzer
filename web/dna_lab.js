@@ -9,8 +9,8 @@ const PRESETS = {
   sickle:{label:"HBB sickle-cell (Glu → Val)",reference:"ATGGTGCACCTGACTCCTGAGGAGAAG",sample:"ATGGTGCACCTGACTCCTGTGGAGAAG"},
   silent:{label:"Silent synonymous (Pro → Pro)",reference:"ATGCCAGAA",sample:"ATGCCCGAA"},
   nonsense:{label:"Nonsense (Pro → STOP)",reference:"ATGCCAGAA",sample:"ATGTAAGAA"},
-  deletion:{label:"Frameshift deletion (−1 nt)",reference:"ATGAAACCCGGGTTTAAACCCGGG",sample:"ATGACCCGGGTTTAAACCCGGG"},
-  insertion:{label:"Frameshift insertion (+2 nt)",reference:"ATGAAACCCGGGTTTAAACCCGGG",sample:"ATGAAACCCAGGGTTTAAACCCGGG"},
+  deletion:{label:"Frameshift deletion (−1 nt)",reference:"ATGAAACCCGGGTTTAAACCCGGG",sample:"ATGAACCCGGGTTTAAACCCGGG"},
+  insertion:{label:"Frameshift insertion (+2 nt)",reference:"ATGAAACCCGGGTTTAAACCCGGG",sample:"ATGAAACCCAAGGGTTTAAACCCGGG"},
   custom:{label:"Custom sequences",reference:"ATGGTGCACCTGACTCCTGAGGAGAAG",sample:"ATGGTGCACCTGACTCCTGTGGAGAAG"}
 };
 const HELIX_PRESETS={balanced:"ATGCGTACGTAG",tata:"TATAAAAG",cpg:"CGCGGCGCGC",orf:"ATGAAACCCGGGTAA"};
