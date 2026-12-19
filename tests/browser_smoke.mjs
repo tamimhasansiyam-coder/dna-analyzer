@@ -91,6 +91,15 @@ try{
   if(JSON.stringify(hbbProtein[0])!==JSON.stringify(expectedRef)||JSON.stringify(hbbProtein[1])!==JSON.stringify(expectedSample))throw Error("HBB preset translation mismatch: "+JSON.stringify(hbbProtein));
   if((await lab.locator("#posInfo").textContent()).trim()!=="Pos 20: A → T")throw Error("HBB preset must highlight nucleotide 20 A → T");
 
+  await lab.locator("#hSeqInput").fill("ATGR");
+  await lab.locator(".lab-validation-error").first().waitFor({state:"visible"});
+  if((await lab.locator("#hGc").textContent()).trim()!=="—")throw Error("Invalid helix DNA must not show GC metrics");
+  await lab.locator("#hSeqInput").fill("ATGCGTACGTAG");
+  await lab.locator("#refInput").fill("ATGM");
+  await lab.locator(".lab-validation-error").first().waitFor({state:"visible"});
+  if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!=="")throw Error("Invalid mutation DNA must clear all analysis output");
+  await lab.locator("#mPreset").selectOption("missense");
+
   const removedShortcuts=await page.locator("[data-drawer-tool]").count();
   if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
 
@@ -100,6 +109,26 @@ try{
   await page.locator("#drawerAnalyzer").click();
   if(await page.locator("#analyzerInput").isHidden()||!await page.locator("#dnaLabWorkspace").isHidden())throw Error("Analyzer workspace navigation failed");
 
+  // Strict DNA/RNA validation must block every result on invalid input.
+  await page.locator("#sequenceMode").selectOption("DNA");
+  await page.locator("#sequenceInput").fill("ATGR");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>document.querySelector("#statusMessage")?.textContent.includes("'R' at 4"));
+  if(!await page.locator("#results").isHidden())throw Error("Invalid DNA must not display analysis results");
+  await page.locator("#sequenceMode").selectOption("RNA");
+  await page.locator("#sequenceInput").fill("AUGGCUUAA");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>!document.querySelector("#results")?.hidden,{timeout:5000});
+  if((await page.locator("#kpiLength").textContent()).trim()!=="9"||(await page.locator("#proteinSequence").textContent()).trim()!=="MA")throw Error("Valid RNA analysis output mismatch");
+  await page.locator("#sequenceInput").fill("AUGT");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>document.querySelector("#statusMessage")?.textContent.includes("'T' at 4"));
+  if(!await page.locator("#results").isHidden())throw Error("Invalid RNA must not display stale or new results");
+  await page.locator("#sequenceMode").selectOption("DNA");
+  await page.locator("#sequenceInput").fill("ATGC");
+  await page.locator("#analyzeButton").click();
+  await page.waitForFunction(()=>!document.querySelector("#results")?.hidden,{timeout:5000});
+
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
   await page.locator("#drawerBackdrop").click({position:{x:8,y:400}});
@@ -107,7 +136,7 @@ try{
   if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
 
   const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));
-  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v7")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
+  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v8")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
 
   await page.setViewportSize({width:1365,height:900});
   await page.locator("#menuToggle").click();
@@ -122,7 +151,7 @@ try{
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
-  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; all three tabs; legacy .html deep link; PWA cache v6; zero console/page errors.");
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; all three tabs; legacy .html deep link; PWA cache v8; zero console/page errors.");
   await legacyContext.close();
   await context.close();
 }finally{
