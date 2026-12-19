@@ -185,7 +185,7 @@ function init(){
   $("#sampleButton").addEventListener("click",()=>loadSample("digest"));
   document.querySelectorAll("[data-sample]").forEach(pill=>pill.addEventListener("click",()=>loadSample(pill.dataset.sample)));
   $("#analyzeButton").addEventListener("click",()=>runAnalysis());
-  $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";state.summaryLanguage=state.language;setLanguage();});
+  $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";setLanguage();});
   $("#themeToggle").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
   $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});
   $("#oneLetter").addEventListener("click",()=>{state.proteinFormat="one";if(state.analysis)renderProtein(state.analysis);});
