@@ -65,11 +65,11 @@ try{
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
   await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
-  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnEn")?.classList.contains("active"),{timeout:5000}).catch(()=>{throw Error("Embedded lab readiness handshake did not synchronize initial English state");});
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnEn")?.classList.contains("active"),null,{timeout:5000}).catch(()=>{throw Error("Embedded lab readiness handshake did not synchronize initial English state");});
   await page.locator("#languageToggle").click();
-  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnBn")?.classList.contains("active"),{timeout:5000}).catch(()=>{throw Error("Parent language toggle did not synchronize embedded DNA Lab");});
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnBn")?.classList.contains("active"),null,{timeout:5000}).catch(()=>{throw Error("Parent language toggle did not synchronize embedded DNA Lab");});
   await page.locator("#languageToggle").click();
-  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnEn")?.classList.contains("active"),{timeout:5000}).catch(()=>{throw Error("Embedded DNA Lab did not switch back to English");});
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnEn")?.classList.contains("active"),null,{timeout:5000}).catch(()=>{throw Error("Embedded DNA Lab did not switch back to English");});
   await page.locator("#drawerClose").click();
   await page.waitForTimeout(320);
 
@@ -103,13 +103,14 @@ try{
   await page.waitForTimeout(320);
 
   // The legacy .html deep link must follow Pages' 308 and still load the standalone lab.
-  const legacy=await context.newPage();
+  const legacyContext=await browser.newContext();const legacy=await legacyContext.newPage();
   const response=await legacy.goto(url+"dna-lab-simulators.html",{waitUntil:"networkidle"});
   if(response?.status()!==200||!legacy.url().endsWith("/dna-lab-simulators"))throw Error("Legacy .html route did not resolve to canonical DNA Lab URL: "+legacy.url());
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
   console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; all three tabs; legacy .html deep link; PWA cache v6; zero console/page errors.");
+  await legacyContext.close();
   await context.close();
 }finally{
   await browser.close();
