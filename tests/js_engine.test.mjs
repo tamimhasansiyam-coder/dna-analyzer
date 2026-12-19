@@ -44,6 +44,10 @@ test("invalid input is never sanitized or partially analyzed", () => {
   assert.equal(rna.gc, 33.33333333333333);
   assert.equal(rna.protein, "MA");
   assert.deepEqual(rna.restrictionSites, []);
+  const summary = generateSummary(rna);
+  assert.match(summary.text, /Length: 9 nt/);
+  assert.match(summary.text, /Starts with AUG: Yes/);
+  assert.match(summary.text, /Ends with in-frame stop: Yes/);
 });
 test("explicit IUPAC opt-in remains consistent through full analysis", () => {
   const analysis = analyzeDNA("ATGGCNTAA", { allowIupac:true });
