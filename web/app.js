@@ -14,6 +14,7 @@ const words = {
 let disposeIndicator = null;
 let dnaLabFrame = null;
 let dnaLabResizeObserver = null;
+let embeddedLabReady = false;
 let pendingLabTool = "helix";
 let analyzerVisibility = null;
 
@@ -76,7 +77,9 @@ function resizeEmbeddedLab(){
 function ensureDNALab(){
   if(!dnaLabFrame){
     dnaLabFrame=$("#dnaLabFrame");
-    dnaLabFrame.addEventListener("load",()=>{
+    const initializeEmbeddedLab=()=>{
+      if(embeddedLabReady)return;
+      embeddedLabReady=true;
       const doc=dnaLabFrame.contentDocument;
       for(const [id,language] of [["btnEn","en"],["btnBn","bn"]]){
         doc?.getElementById(id)?.addEventListener("click",()=>{
@@ -86,7 +89,9 @@ function ensureDNALab(){
       resizeEmbeddedLab();
       syncEmbeddedLabLanguage();
       selectEmbeddedLabTool(pendingLabTool);
-    });
+    };
+    dnaLabFrame.addEventListener("load",initializeEmbeddedLab);
+    if(dnaLabFrame.contentDocument?.readyState==="complete")initializeEmbeddedLab();
   }
   return dnaLabFrame;
 }
