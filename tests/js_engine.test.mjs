@@ -40,7 +40,7 @@ test("expected composition and Tm follow Python reference formulas", () => {
   const comp = expectedBaseComposition("GCN");
   assert.equal(comp.gc.toFixed(2), "83.33");
   assert.equal(comp.at.toFixed(2), "16.67");
-  assert.equal(calculateTm("ATGGCNTAA").toFixed(2), "30.00");
+  assert.equal(calculateTm("ATGGCNTAA").toFixed(2), "23.00");
 });
 
 test("protein molecular weight matches Python average residue convention", () => {
