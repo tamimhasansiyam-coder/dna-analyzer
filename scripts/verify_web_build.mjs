@@ -48,7 +48,11 @@ if (!labPage.includes("setLabTheme") || !app.includes("syncEmbeddedLabTheme()") 
 if (!html.includes('id="dnaLabWorkspace"') || !html.includes('id="dnaLabToggle"')) throw new Error("DNA Lab workspace navigation is missing.");
 if (!html.includes('src="./dna-lab-simulators"') || html.includes('src="./dna-lab-simulators.html"')) throw new Error("DNA Lab iframe must use Cloudflare Pages canonical extensionless URL.");
 if (!app.includes(String.raw`/\/dna-lab-simulators(?:\.html)?\/?$/`)) throw new Error("Embedded DNA Lab readiness must accept Cloudflare canonical and legacy paths.");
-if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
+if (!app.includes("analyzeDNA") || !app.includes("generateSummary") || !app.includes("validateSequence") || !app.includes("mode:state.mode")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
+if (!html.includes('id="sequenceMode"') || !html.includes('value="RNA"') || !app.includes('validateSequence(raw,{mode:state.mode,language:state.language})')) throw new Error("Strict DNA/RNA mode and validation preflight are missing.");
+if (labPage.includes('.replace(/[^ATGC]/g, "")') || !labPage.includes("validateLabDNA") || !labPage.includes("lab-validation-error")) throw new Error("DNA Lab must reject invalid input without silent stripping.");
+const engine = await read("dna_engine.js");
+if (!engine.includes('allowIupac = false') || !engine.includes('const DNA_BASES = new Set(["A", "T", "G", "C"])') || !engine.includes('const RNA_BASES = new Set(["A", "U", "G", "C"])') || !engine.includes("invalidPositions")) throw new Error("Shared strict DNA/RNA validation layer is incomplete.");
 const frontendSource = app + html;
 for (const token of ["sixFrameToggle","sixFrame:state.sixFrame","downloadLabReport","printReport","gc-tooltip-pill","map-axis-labels","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames","seq-box","Analyze Sequence","tab-btn-overview","fastaUploadButton","fastaFileInput","Paste DNA sequence or FASTA (>header)..."]) if (!frontendSource.includes(token)) throw new Error("Frontend regression: missing " + token);
 if (!html.includes('accept=".fasta,.fa,.fna,.fas,.txt,text/plain"') || html.includes('id="sequenceInput" value=')) throw new Error("FASTA upload or empty initial sequence input contract failed.");
@@ -78,7 +82,7 @@ for (const spec of iconSpecs) {
 const maskable = await read("assets/pwa-maskable-512.svg");
 if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new Error("Maskable icon must use full-bleed background and inset safe-zone artwork.");
 
-if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v7"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v6 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
+if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v8"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v6 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
 if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
 const visualChecks = [
