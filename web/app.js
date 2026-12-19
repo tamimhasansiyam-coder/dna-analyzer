@@ -274,7 +274,6 @@ function init(){
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("drawer-open")){closeDrawer();menu.focus();}});
  $("#drawerAnalyzer").addEventListener("click",()=>{closeDrawer();switchWorkspace("analyzer");});
  $("#dnaLabToggle").addEventListener("click",()=>{closeDrawer();try{switchWorkspace("lab");}catch(error){console.error("DNA Lab initialization failed:",error);setStatus("DNA Lab could not start. Please reload the page.","error");}});
- drawer.querySelectorAll("[data-drawer-tool]").forEach(button=>button.addEventListener("click",()=>{closeDrawer();try{switchWorkspace("lab");selectEmbeddedLabTool(button.dataset.drawerTool);}catch(error){console.error("DNA Lab tool initialization failed:",error);setStatus("DNA Lab could not start. Please reload the page.","error");}}));
  $("#fastaUploadButton").addEventListener("click",()=>$("#fastaFileInput").click());$("#fastaFileInput").addEventListener("change",e=>loadFastaFile(e.target.files?.[0]));
  $("#sequenceInput").addEventListener("input",()=>{clearPreviousResults();setStatus("Sequence changed · tap Analyze Sequence to update results.");});$("#analyzeButton").addEventListener("click",()=>runAnalysis());
  // Global listeners are attached before optional visualization initialization.
