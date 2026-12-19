@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:js": "node --test tests/js_engine.test.mjs",
-    "check:frontend": "node --check web/app.js && node --check web/ui_animations.js && node --check web/sw.js && node --check scripts/build_web.mjs && node --check scripts/verify_web_build.mjs",
+    "test:js": "node --test tests/js_engine.test.mjs tests/dna_lab.test.mjs",
+    "check:frontend": "node --check web/app.js && node --check web/dna_lab.js && node --check web/ui_animations.js && node --check web/sw.js && node --check scripts/build_web.mjs && node --check scripts/verify_web_build.mjs",
     "build:web": "node scripts/build_web.mjs",
     "verify:web": "node scripts/verify_web_build.mjs"
   }

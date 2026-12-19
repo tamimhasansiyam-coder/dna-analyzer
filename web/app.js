@@ -1,5 +1,6 @@
 import { analyzeDNA, generateSummary, AA3, ENZYMES } from "./dna_engine.js";
 import { animateValue, animateDonut, observeTabIndicator, copyText, scheduleElement } from "./ui_animations.js";
+import { createDNALab } from "./dna_lab.js";
 
 const $ = selector => document.querySelector(selector);
 const state = { analysis:null, language:"en", sixFrame:true, proteinFormat:"one", activeORF:null, selectedEnzyme:"" };
@@ -12,6 +13,8 @@ const words = {
   bn:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"সম্পূর্ণ ATG-to-stop reading frame scan",workspace:"বায়োইনফরমেটিক্স ওয়ার্কস্পেস",title:"আপনার DNA sequence বুঝুন।",subtitle:"DNA composition, open reading frame ও protein properties বিশ্লেষণ করুন।",inputLabel:"ইনপুট",sequenceTitle:"DNA sequence",analyze:"বিশ্লেষণ করুন",report:"বিশ্লেষণ রিপোর্ট",copySummary:"সামারি কপি",fullSummary:"সম্পূর্ণ সামারি",overview:"সারসংক্ষেপ",map:"ম্যাপ",protein:"প্রোটিন",gel:"জেল",length:"দৈর্ঘ্য",expected:"প্রত্যাশিত composition",tm:"Tm অনুমান",orfsFound:"ORF সংখ্যা",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Ambiguous IUPAC base-এর প্রত্যাশিত GC% দেখানো হয়েছে; এটি quality score নয়।",linearMap:"Linear sequence map",orfList:"সম্পূর্ণ ORF",cutSites:"Restriction cut site",proteinSequence:"Protein sequence",residues:"Residue সংখ্যা",molecularWeight:"গড় molecular weight",mwNote:"Average free amino-acid mass থেকে peptide-bond water loss বাদ দেওয়া হয়। অজানা residue থাকলে মোট mass নির্ণয় করা যায় না।",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"এটি একটি virtual schematic; canonical cleavage offset ব্যবহার করা হয়, experimental gel prediction নয়।",educational:"শিক্ষামূলক ব্যবহার · চিকিৎসা সিদ্ধান্তের জন্য নয়",copySuccess:"সামারি কপি হয়েছে।",copyError:"সামারি কপি করা যায়নি।",empty:"প্রথমে DNA sequence দিন।",noORF:"সম্পূর্ণ ORF পাওয়া যায়নি।",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"}
 };
 let disposeIndicator = null;
+let dnaLab = null;
+let analyzerVisibility = null;
 
 function registerServiceWorker(){
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
@@ -28,6 +31,7 @@ function setLanguage(){
   document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n; if(words[state.language][key]) el.textContent=t(key);});
   $("#languageToggle").textContent=state.language==="bn"?"EN":"বাংলা";
   if(state.analysis) renderAll();
+  dnaLab?.setLanguage(state.language);
 }
 function setTheme(theme){
   document.body.dataset.theme=theme;
@@ -35,11 +39,24 @@ function setTheme(theme){
     ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
     : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>';
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#07111F":"#0A1526";
+  dnaLab?.setTheme(theme);
 }
 function switchTab(name){
   document.querySelectorAll(".tab").forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
   document.querySelectorAll(".tab-panel").forEach(panel=>{const active=panel.id==="tab-"+name;panel.classList.toggle("active",active);panel.hidden=!active;});
   disposeIndicator?.();disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
+}
+function switchWorkspace(name){
+  const lab=name==="lab", nodes=["#analyzerInput","#resultsEmpty","#results","#printReport"].map(selector=>$(selector)).filter(Boolean);
+  if(lab){
+    if(!analyzerVisibility)analyzerVisibility=nodes.map(el=>({el,hidden:el.hidden}));
+    nodes.forEach(el=>el.hidden=true);
+    $("#dnaLabWorkspace").hidden=false;dnaLab?.activate();
+  }else{
+    $("#dnaLabWorkspace").hidden=true;dnaLab?.deactivate();
+    if(analyzerVisibility){analyzerVisibility.forEach(item=>item.el.hidden=item.hidden);analyzerVisibility=null;}
+  }
+  $("#dnaLabToggle").setAttribute("aria-pressed",String(lab));
 }
 function summaryHighlights(a){
   const gcLabel=a.gc>=50?(state.language==="bn"?"GC বেশি":"GC-rich"):(state.language==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
@@ -207,6 +224,8 @@ function init(){
     setStatus("Sequence changed · tap Analyze Sequence to update results.");
   });
   $("#analyzeButton").addEventListener("click",()=>runAnalysis());
+  dnaLab = createDNALab({root:$("#dnaLabWorkspace"),getLanguage:()=>state.language,getTheme:()=>document.body.dataset.theme,onBack:()=>switchWorkspace("analyzer")});
+  $("#dnaLabToggle").addEventListener("click",()=>switchWorkspace($("#dnaLabWorkspace").hidden?"lab":"analyzer"));
   $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";setLanguage();});
   $("#themeToggle").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
   $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});

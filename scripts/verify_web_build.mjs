@@ -33,10 +33,12 @@ const css = await read("theme.css");
 const manifest = JSON.parse(await read("manifest.json"));
 for (const printToken of ["@page { size: A4; margin: 10mm 12mm; }","break-before: avoid !important","height: 112px !important","fill: #E9A33B !important","stroke: none !important",".legend-dot.orf-minus { background: #E9A33B !important; }"]) if (!css.includes(printToken)) throw new Error("Print report regression: missing " + printToken);
 
-const requiredFiles = ["index.html","theme.css","animations.css","app.js","ui_animations.js","dna_engine.js","manifest.json","sw.js","assets/logo.svg","assets/pwa-192.svg","assets/pwa-512.svg","assets/pwa-maskable-512.svg"];
+const requiredFiles = ["index.html","theme.css","animations.css","app.js","ui_animations.js","dna_lab.js","dna_lab.css","dna_engine.js","manifest.json","sw.js","assets/logo.svg","assets/pwa-192.svg","assets/pwa-512.svg","assets/pwa-maskable-512.svg"];
 for (const relative of requiredFiles) { await access(path.join(root, relative)); console.log("OK", relative); }
 
 if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
+if (!app.includes("createDNALab") || !app.includes("dnaLab?.setLanguage")) throw new Error("DNA Lab must use the shared app language controller.");
+if (!html.includes('id="dnaLabWorkspace"') || !html.includes('id="dnaLabToggle"')) throw new Error("DNA Lab workspace navigation is missing.");
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
 const frontendSource = app + html;
 for (const token of ["sixFrameToggle","sixFrame:state.sixFrame","downloadLabReport","printReport","gc-tooltip-pill","map-axis-labels","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames","seq-box","Analyze Sequence","tab-btn-overview","fastaUploadButton","fastaFileInput","Paste DNA sequence or FASTA (>header)..."]) if (!frontendSource.includes(token)) throw new Error("Frontend regression: missing " + token);
