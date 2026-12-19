@@ -139,7 +139,9 @@ export function createDNALab(options){
     drawHelix();drawExpression();renderMutation();renderExpressionText();
   }
   function renderMutation(){
-    const result=classifyMutation(q("#mutationReference").value,q("#mutationSample").value);
+    let result;
+    try{result=classifyMutation(q("#mutationReference").value,q("#mutationSample").value);}
+    catch(error){q("#mutationType").textContent="Limit";q("#mutationAA").textContent=error.message;q("#mutationAlignment").textContent="";return;}
     q("#mutationType").textContent=result.type;
     q("#mutationDelta").textContent=(result.delta>0?"+":"")+result.delta+" nt";
     q("#mutationBases").textContent=String(result.changedBases);
@@ -222,6 +224,8 @@ export function createDNALab(options){
   document.addEventListener("visibilitychange",()=>{if(document.hidden)deactivate();else if(root.isConnected&&!root.hidden)activate();});
   if(reduce)reduce.addEventListener?.("change",()=>{startHelix();startExpression();});
   if(typeof ResizeObserver!=="undefined"){const ro=new ResizeObserver(()=>{drawHelix();drawExpression();});ro.observe(root);}
+  const initialMutation=PRESETS[q("#mutationPreset").value];
+  if(initialMutation){q("#mutationReference").value=initialMutation.reference;q("#mutationSample").value=initialMutation.sample;}
   const max=Math.max(0,normalizeDNA(q("#helixSequence").value).length-12);q("#helixOffset").max=max;
   setLanguage();setTool("helix");
   return {setLanguage, setTheme:()=>{drawHelix();drawExpression();},activate,deactivate};
