@@ -260,38 +260,36 @@
       font-size: 0.76rem; font-weight: 600;
     }
     .pill-tag { font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(0,208,230,0.18); color: #7df2fc; }
+
+    /* The embedded Lab inherits the single global app appearance setting. */
+    :root[data-theme="light"] { color-scheme: light; --bg:#f3f7fa; --surface:#fff; --surface-alt:#f7fafc; --border:#dce5ec; --text:#102033; --muted:#63758a; --navy-card:#fff; }
+    :root[data-theme="light"] body { background:var(--bg); color:var(--text); }
+    :root[data-theme="light"] .tabs,:root[data-theme="light"] .card { background:var(--surface); border-color:var(--border); }
+    :root[data-theme="light"] .legend { color:#42566c; border-bottom-color:#e5edf2; }
+    :root[data-theme="light"] .stage { background:radial-gradient(circle at 50% 48%,#dce8f0 0%,#eef3f7 100%); }
+    :root[data-theme="light"] .play-btn { background:rgba(255,255,255,.94); border-color:#cbd8e2; color:#102033; }
+    :root[data-theme="light"] .metrics { background:#edf3f7; border-color:#dce5ec; }
+    :root[data-theme="light"] .metric + .metric { border-left-color:#dce5ec; }
+    :root[data-theme="light"] .metric-label { color:#63758a; }
+    :root[data-theme="light"] .metric-val { color:#102033; }
+    :root[data-theme="light"] label.field { color:#34495e; }
+    :root[data-theme="light"] input[type="text"],:root[data-theme="light"] select { background:#fff; border-color:#cbd8e2; color:#102033; }
+    :root[data-theme="light"] input[type="range"] { background:#c5d2dd; }
+    :root[data-theme="light"] input[type="range"]::-webkit-slider-thumb { border-color:#fff; }
+    :root[data-theme="light"] .align-scroll { background:#edf3f7; }
+    :root[data-theme="light"] .aa-pill { background:#e6edf3; color:#24384c; border-color:#cbd8e2; }
+    :root[data-theme="light"] .aa-pill.diff { background:#fff0cf; color:#82520a; border-color:#e7a52d; }
+    :root[data-theme="light"] .aa-pill.stop { background:#ffe2e7; color:#a51f3a; border-color:#e65b72; }
+    :root[data-theme="light"] .row-tag { color:#63758a; }
+    :root[data-theme="light"] .base-cell.empty { background:#dce5ec; color:#62758a; }
+    :root[data-theme="light"] .seg button,:root[data-theme="light"] .action-btns button { background:#f7fafc; border-color:#cbd8e2; color:#34495e; }
+    :root[data-theme="light"] .action-btns button:hover { color:#102033; }
+    :root[data-theme="light"] .mut-banner { background:#f7fafc; border-color:#dce5ec; color:#34495e; }
+    :root[data-theme="light"] .pill-tag { background:#d9f5f7; color:#006b78; }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- Top Header with Single Global EN / বাংলা Switch -->
-    <header class="header">
-      <div class="brand">
-        <svg viewBox="0 0 512 512" fill="none">
-          <rect width="512" height="512" rx="116" fill="#0A1526"/>
-          <rect x="18" y="18" width="476" height="476" rx="100" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="5"/>
-          <rect x="180" y="96" width="60" height="14" rx="7" fill="#00E3F5"/>
-          <rect x="256" y="96" width="76" height="14" rx="7" fill="#FFFFFF"/>
-          <rect x="176" y="252" width="106" height="14" rx="7" fill="#FFFFFF"/>
-          <rect x="292" y="252" width="44" height="14" rx="7" fill="#00BBD2"/>
-          <rect x="180" y="406" width="88" height="14" rx="7" fill="#00E3F5"/>
-          <rect x="282" y="406" width="50" height="14" rx="7" fill="#FFFFFF"/>
-          <path d="M174 82 C174 150, 338 176, 338 256" stroke="#00D4EB" stroke-width="28" stroke-linecap="round" fill="none"/>
-          <path d="M174 256 C174 336, 338 362, 338 430" stroke="#CBD5E1" stroke-width="28" stroke-linecap="round" fill="none"/>
-          <path d="M338 82 C338 150, 174 176, 174 256" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" fill="none"/>
-          <path d="M338 256 C338 336, 174 362, 174 430" stroke="#00D4EB" stroke-width="28" stroke-linecap="round" fill="none"/>
-        </svg>
-        <div>
-          <h1 data-i18n="appTitle">DNA Lab Simulators</h1>
-          <p data-i18n="appSub">Helix · Mutation · Expression</p>
-        </div>
-      </div>
-      <div class="lang-switch">
-        <button type="button" id="btnEn">EN</button>
-        <button type="button" id="btnBn" class="active">বাংলা</button>
-      </div>
-    </header>
-
     <!-- Main Module Tabs -->
     <nav class="tabs">
       <button type="button" class="tab-btn active" data-tab="helix" data-i18n="tabHelix">হেলিক্স</button>
@@ -362,11 +360,11 @@
           </div>
           <div>
             <label class="field" for="refInput" data-i18n="refSeqLabel">আদর্শ অনুক্রম (5′→3′)</label>
-            <input id="refInput" class="mono" type="text" value="ATGGTGCTCACTGACTCCTGAGGAGAAG" spellcheck="false" />
+            <input id="refInput" class="mono" type="text" value="ATGGTGCACCTGACTCCTGAGGAGAAG" spellcheck="false" />
           </div>
           <div>
             <label class="field" for="sampleInput" data-i18n="sampleSeqLabel">নমুনা অনুক্রম (5′→3′)</label>
-            <input id="sampleInput" class="mono" type="text" value="ATGGTGCTCACTGACTCCTGTGGAGAAG" spellcheck="false" />
+            <input id="sampleInput" class="mono" type="text" value="ATGGTGCACCTGACTCCTGTGGAGAAG" spellcheck="false" />
           </div>
           <div class="mut-banner">
             <span id="posInfo">—</span>
@@ -463,7 +461,7 @@
         btnIns: "Insert",
         btnDel: "Delete",
         mutPresets: [
-          { id: "missense", label: "Missense (Sickle Cell)", ref: "ATGGTGCTCACTGACTCCTGAGGAGAAG", sample: "ATGGTGCTCACTGACTCCTGTGGAGAAG" },
+          { id: "missense", label: "Missense (Sickle Cell)", ref: "ATGGTGCACCTGACTCCTGAGGAGAAG", sample: "ATGGTGCACCTGACTCCTGTGGAGAAG" },
           { id: "silent", label: "Silent (Synonymous codon)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCCCCAAGTAA" },
           { id: "nonsense", label: "Nonsense (Early STOP)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCTAAAAGTAA" },
           { id: "frameshift_del", label: "Frameshift Deletion", ref: "ATGGCTAGCTACGTACCTAAGTAA", sample: "ATGGCTGCTACGTACCTAAGTAA" },
@@ -553,7 +551,7 @@
         btnIns: "সংযোজন",
         btnDel: "বিয়োজন",
         mutPresets: [
-          { id: "missense", label: "মিসেন্স পরিবর্তন (সিকল সেল)", ref: "ATGGTGCTCACTGACTCCTGAGGAGAAG", sample: "ATGGTGCTCACTGACTCCTGTGGAGAAG" },
+          { id: "missense", label: "মিসেন্স পরিবর্তন (সিকল সেল)", ref: "ATGGTGCACCTGACTCCTGAGGAGAAG", sample: "ATGGTGCACCTGACTCCTGTGGAGAAG" },
           { id: "silent", label: "নীরব পরিবর্তন (সমার্থক কোডন)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCCCCAAGTAA" },
           { id: "nonsense", label: "ননসেন্স (অকাল সমাপ্তি)", ref: "ATGGCTAGCTATGTCCCAAAGTAA", sample: "ATGGCTAGCTATGTCTAAAAGTAA" },
           { id: "frameshift_del", label: "ফ্রেমশিফট বিলোপন", ref: "ATGGCTAGCTACGTACCTAAGTAA", sample: "ATGGCTGCTACGTACCTAAGTAA" },
@@ -629,8 +627,6 @@
 
     function applyLanguage() {
       document.documentElement.lang = lang;
-      $("btnEn").classList.toggle("active", lang === "en");
-      $("btnBn").classList.toggle("active", lang === "bn");
 
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const key = el.dataset.i18n;
@@ -656,8 +652,16 @@
       drawExpression();
     }
 
-    $("btnEn").addEventListener("click", () => { lang = "en"; applyLanguage(); });
-    $("btnBn").addEventListener("click", () => { lang = "bn"; applyLanguage(); });
+    window.setLabLanguage = (nextLanguage) => {
+      if (nextLanguage !== "en" && nextLanguage !== "bn") return false;
+      if (lang !== nextLanguage) { lang = nextLanguage; applyLanguage(); }
+      return true;
+    };
+    window.setLabTheme = (theme) => {
+      if (theme !== "light" && theme !== "dark") return false;
+      document.documentElement.dataset.theme = theme;
+      return true;
+    };
 
     // Tabs
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -793,8 +797,8 @@
     /* ============================================================
        2. MUTATION & ALIGNMENT DETECTOR
        ============================================================ */
-    let refSeq = "ATGGTGCTCACTGACTCCTGAGGAGAAG";
-    let sampleSeq = "ATGGTGCTCACTGACTCCTGTGGAGAAG";
+    let refSeq = "ATGGTGCACCTGACTCCTGAGGAGAAG";
+    let sampleSeq = "ATGGTGCACCTGACTCCTGTGGAGAAG";
     let editTarget = "sample";
     let selectedPos = 20; // 0-indexed
     let lastOp = "sub";
