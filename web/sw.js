@@ -1,7 +1,7 @@
 /* DNA Analyzer PWA shell. Bump CACHE_NAME when the shell changes. */
 const CACHE_PREFIX = "dna-analyzer-pwa-";
-const CACHE_NAME = "dna-analyzer-pwa-v4";
-const APP_SHELL = ["./","./index.html","./manifest.json","./theme.css","./animations.css","./app.js","./ui_animations.js","./dna_lab.js","./dna_lab.css","./dna_engine.js","./assets/logo.svg","./assets/pwa-192.svg","./assets/pwa-512.svg","./assets/pwa-maskable-512.svg"];
+const CACHE_NAME = "dna-analyzer-pwa-v5";
+const APP_SHELL = ["./","./index.html","./dna-lab-simulators.html","./manifest.json","./theme.css","./animations.css","./app.js","./ui_animations.js","./dna_lab.js","./dna_lab.css","./dna_engine.js","./assets/logo.svg","./assets/pwa-192.svg","./assets/pwa-512.svg","./assets/pwa-maskable-512.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
