@@ -63,12 +63,8 @@ def _translate_codon(rna_codon: str) -> str:
     choices = [IUPAC.get(base.replace("U", "T"), "") for base in rna_codon]
     if any(not choice for choice in choices):
         return "X"
-    outcomes = {CODON_TABLE["".join(codon)] for codon in itertools.product(*choices)
-                if "".join(codon).replace("T", "U") in CODON_TABLE}
-    # Convert DNA expansions to RNA keys before lookup.
-    if not outcomes:
-        outcomes = {CODON_TABLE["".join(codon).replace("T", "U")]
-                    for codon in itertools.product(*choices)}
+    outcomes = {CODON_TABLE["".join(codon).replace("T", "U")]
+                for codon in itertools.product(*choices)}
     return outcomes.pop() if len(outcomes) == 1 else "X"
 
 def translate(sequence: str, frame: int = 0, stop_at_stop: bool = True):
