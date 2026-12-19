@@ -19,6 +19,8 @@ for (const demoToken of ["Insulin","GFP Core","Digest Demo","Human beta-globin",
 if (!html.includes('accept=".fasta,.fa,.fna,.fas,.txt,text/plain"') || html.includes('id="sequenceInput" value=')) throw new Error("FASTA upload or empty initial sequence input contract failed.");
 if (app.includes('void runAnalysis({scroll:false})') || app.includes('$("#sequenceInput").value=')) throw new Error("Frontend must not preload or auto-run a sample sequence.");
 if (html.includes('id="sampleButton"') || html.includes('class="sample-pill"')) throw new Error("Sample quick-load controls must not appear in production UI.");
+if (!html.includes('id="resultsEmpty"') || !app.includes('$("#resultsEmpty").hidden=false;') || !app.includes('$("#resultsEmpty").hidden=true;')) throw new Error("Minimal empty Results state must be shown until successful analysis.");
+if (!app.includes('file.text()') || !app.includes('tap Analyze Sequence')) throw new Error("FASTA upload must load locally without auto-analysis.");
 if (await access(path.join(root,"tests")).then(()=>true,()=>false)) throw new Error("Tests/fixtures must never be copied into dist/.");
 if (!html.includes('id="toast"') || !html.includes('class="scan-line"') || !html.includes('id="sixFrameToggle"') || !html.includes('id="downloadReport"')) throw new Error("Required input toggle, toast, scan, or report control is missing.");
 if (app.includes("summaryLanguage") || html.includes("summaryLanguageEn") || html.includes("summaryLanguageBn") || html.includes("summary-mark")) throw new Error("Duplicate summary language controls or stray summary mark remain.");
