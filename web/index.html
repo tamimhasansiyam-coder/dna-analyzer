@@ -26,25 +26,17 @@
     </header>
 
     <main class="main-content">
-      <section class="hero-row">
-        <div>
-          <p class="eyebrow" data-i18n="workspace">BIOINFORMATICS WORKSPACE</p>
-          <h1 data-i18n="title">Understand your sequence.</h1>
-          <p class="muted" data-i18n="subtitle">Explore DNA composition, open reading frames and protein properties.</p>
-        </div>
-        <span class="version-pill">ENGINE 3.2</span>
-      </section>
-
       <section class="panel input-panel">
         <div class="panel-heading">
           <div><p class="eyebrow" data-i18n="inputLabel">INPUT</p><h2 data-i18n="sequenceTitle">DNA sequence</h2></div>
           <button id="sampleButton" class="text-button" type="button" data-i18n="loadSample">Load sample</button>
         </div>
+        <div class="sample-pills" aria-label="Quick DNA samples"><button class="sample-pill" type="button" data-sample="insulin">Insulin</button><button class="sample-pill" type="button" data-sample="gfp">GFP Core</button><button class="sample-pill active" type="button" data-sample="digest">Digest Demo</button></div>
         <label class="sr-only" for="sequenceInput">DNA sequence or FASTA</label>
-        <textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA bases or FASTA format…"></textarea>
+        <div class="seq-box" id="sequenceBox"><textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA bases or FASTA format…"></textarea><span class="scan-line" aria-hidden="true"></span></div>
         <div class="input-footer">
           <span id="inputMeta" class="muted">IUPAC: A T G C R Y S W K M B D H V N</span>
-          <button id="analyzeButton" class="primary-button" type="button"><span data-i18n="analyze">Analyze sequence</span><span aria-hidden="true">↗</span></button>
+          <button id="analyzeButton" class="primary-button" type="button"><span class="button-spinner spin" hidden aria-hidden="true"></span><span class="button-label" data-i18n="analyze">Analyze sequence</span><svg class="analyze-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="2"/></svg></button>
         </div>
         <p id="statusMessage" class="status-message" role="status" aria-live="polite">Your sequence stays in this browser. No upload is performed.</p>
       </section>
@@ -53,10 +45,9 @@
         <section class="summary-card panel">
           <div class="summary-top">
             <div><p class="eyebrow" data-i18n="report">ANALYSIS REPORT</p><h2 id="summaryTitle">Smart Analysis Summary</h2></div>
-            <button id="copySummary" class="secondary-button" type="button" data-i18n="copySummary">Copy summary</button>
+            <span class="summary-mark" aria-hidden="true">DNA</span>
           </div>
-          <div class="summary-grid" id="summaryHighlights"></div>
-          <details class="summary-details"><summary data-i18n="fullSummary">Full summary</summary><pre id="summaryText"></pre></details>
+<p class="summary-copy" id="summaryText"></p><div class="summary-grid" id="summaryHighlights"></div><div class="summary-actions"><div class="summary-language"><button id="summaryLanguageEn" class="active" type="button">EN</button><button id="summaryLanguageBn" type="button">বাংলা</button></div><button id="copySummary" class="summary-copy-button" type="button">Copy</button></div>
         </section>
 
         <nav class="tabs" role="tablist" aria-label="Analysis sections">
@@ -116,6 +107,7 @@
       <footer class="app-footer"><span>DNA Analyzer · V3.2</span><span data-i18n="educational">Educational use only · Not for clinical decisions</span></footer>
     </main>
   </div>
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
