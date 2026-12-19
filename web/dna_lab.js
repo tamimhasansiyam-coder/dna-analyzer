@@ -154,7 +154,7 @@ export function createDNALab(options){
       const px=x0+geneW*p,by=geneY;
       glow(px,by,38,"rgba(18,185,129,.22)");ctx.save();ctx.strokeStyle="rgba(69,240,182,.85)";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(px,by,25,34,0,0,Math.PI*2);ctx.stroke();ctx.restore();
       glow(px,by-20,24,"rgba(18,185,129,.4)");ctx.fillStyle="#12B981";ctx.beginPath();ctx.arc(px,by-20,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#B8FFE5";ctx.lineWidth=2;ctx.stroke();label("RNA",px,by-20,"#05251E","center",8);
-      const count=Math.max(1,Math.floor(total*p)),tailStart=Math.min(px+20,x1-4),tailEnd=w-18;
+      const count=Math.floor(total*p),tailStart=Math.min(px+20,x1-4),tailEnd=w-18;
       ctx.save();ctx.strokeStyle="#EC4899";ctx.lineWidth=3;ctx.shadowColor="#EC4899";ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(tailStart,by+34);ctx.bezierCurveTo(tailStart+22,by+76,tailEnd-26,h*.72,tailEnd,h*.68);ctx.stroke();ctx.restore();
       for(let i=0;i<count;i++){const t=count<=1?0:i/(total-1),x=tailStart+(tailEnd-tailStart)*t,y=by+38+(h*.68-by-38)*t;rnaBase(PRE_MRNA[i],x,y,Math.min(9,(tailEnd-tailStart)/total));}
       label(text("premRNA"),w*.78,h*.79,"#F6B8D7","center",9);label("21 nt",w*.78,h*.85,"#9CB9D1","center",8);label(text("transcription"),w*.5,h-12);
@@ -171,7 +171,7 @@ export function createDNALab(options){
       const cellW=Math.min(12,(w-44)/total),seqW=cellW*total,seqX=(w-seqW)/2,seqY=h*.69;
       for(let i=0;i<total;i++){const b=PRE_MRNA[i];rnaBase(b,seqX+(i+.5)*cellW,seqY,cellW-1);}
       label(text("premRNA")+" · 21 nt",w*.5,h*.78,"#D7E7F4");
-      if(p>.55){const mw=Math.min(13,(w-44)/MATURE_MRNA.length),sx=(w-mw*MATURE_MRNA.length)/2,sy=h*.88;for(let i=0;i<MATURE_MRNA.length;i++)rnaBase(MATURE_MRNA[i],sx+(i+.5)*mw,sy,mw-1);label(text("mature")+" · 15 nt",w*.5,h*.96,"#86E9D3");}
+      if(p>.55){const mw=Math.min(13,(w-44)/MATURE_MRNA.length),sx=(w-mw*MATURE_MRNA.length)/2,sy=h*.85;for(let i=0;i<MATURE_MRNA.length;i++)rnaBase(MATURE_MRNA[i],sx+(i+.5)*mw,sy,mw-1);label(text("mature")+" · 15 nt",w*.5,h*.92,"#86E9D3");}
       label(text("splicing"),w*.5,h-12);
     }else{
       const x0=split+10,x1=w-14,trackW=x1-x0,cellW=trackW/MATURE_MRNA.length,y=h*.48;
