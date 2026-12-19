@@ -12,6 +12,11 @@
   <link rel="stylesheet" href="./theme.css">
   <link rel="stylesheet" href="./animations.css">
   <link rel="stylesheet" href="./dna_lab.css">
+  <style>
+    #dnaLabWorkspace { width:100%; min-width:0; }
+    #dnaLabWorkspace[hidden] { display:none !important; }
+    #dnaLabFrame { display:block; width:100%; min-height:720px; border:0; border-radius:16px; background:#070e1a; }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -111,36 +116,9 @@
       <section id="printReport" class="print-report" aria-label="Printable laboratory report"></section>
       
       <section id="dnaLabWorkspace" hidden aria-label="DNA Lab Workspace">
-        <div class="lab-head"><div><h2 class="lab-title" data-lab-i18n="title">DNA Lab Workspace</h2><p class="lab-intro" data-lab-i18n="intro"></p></div><button id="labBack" class="lab-back" data-lab-i18n="back" type="button">← Analyzer</button></div>
-        <nav class="lab-tabs" aria-label="DNA Lab tools"><button class="active" data-lab-tab="helix" data-lab-i18n="helix" type="button"></button><button data-lab-tab="mutation" data-lab-i18n="mutation" type="button"></button><button data-lab-tab="expression" data-lab-i18n="expression" type="button"></button></nav>
-        <section class="lab-panel" data-lab-panel="helix">
-          <article class="lab-card"><h3 data-lab-i18n="helix"></h3><canvas id="helixCanvas" class="lab-canvas" aria-label="Rotating DNA double helix"></canvas>
-            <div class="lab-controls"><div><label for="helixPreset" data-lab-i18n="preset"></label><select id="helixPreset"><option value="balanced">Balanced motif</option><option value="tata">TATA box</option><option value="cpg">GC-rich CpG</option><option value="orf">Start codon ORF</option><option value="custom">Custom</option></select></div><div><label for="helixSequence" data-lab-i18n="sequence"></label><input id="helixSequence" type="text" value="ATGCGTACGTAG" spellcheck="false"></div><div><label for="helixOffset"><span data-lab-i18n="offset"></span>: <strong id="helixOffsetLabel">1–12</strong></label><input id="helixOffset" type="range" min="0" max="0" value="0"></div><div><label for="helixTwist"><span data-lab-i18n="twist"></span>: <strong id="helixTwistValue">35.9°</strong></label><input id="helixTwist" type="range" min="18" max="55" step="0.1" value="35.9"></div><div style="display:flex;align-items:end"><button id="helixPlay" class="lab-btn primary" type="button">Pause</button></div></div>
-          </article>
-          <article class="lab-card"><h3 data-lab-i18n="windowGC"></h3><div class="lab-grid"><div class="lab-metric"><span data-lab-i18n="windowGC"></span><strong id="helixWindowGC">0%</strong></div><div class="lab-metric"><span data-lab-i18n="windowHB"></span><strong id="helixWindowHB">0</strong></div><div class="lab-metric"><span data-lab-i18n="windowLength"></span><strong id="helixWindowLength">0 bp</strong></div></div><p class="lab-window-note" data-lab-i18n="windowNote"></p></article>
-          <article class="lab-card"><h3 data-lab-i18n="fullLength"></h3><div class="lab-grid"><div class="lab-metric"><span data-lab-i18n="fullGC"></span><strong id="helixFullGC">0%</strong></div><div class="lab-metric"><span data-lab-i18n="fullHB"></span><strong id="helixFullHB">0</strong></div><div class="lab-metric"><span data-lab-i18n="fullLength"></span><strong id="helixFullLength">0 bp</strong></div></div></article>
-        </section>
-        <section class="lab-panel" data-lab-panel="mutation" hidden>
-          <article class="lab-card"><h3 data-lab-i18n="mutation"></h3><label for="mutationPreset" data-lab-i18n="preset"></label><select id="mutationPreset"><option value="sickle">HBB sickle-cell (Glu → Val)</option><option value="silent">Silent synonymous</option><option value="nonsense">Nonsense</option><option value="deletion">Frameshift deletion</option><option value="insertion">Frameshift insertion</option><option value="custom">Custom</option></select>
-            <div class="lab-two"><div><label for="mutationReference" data-lab-i18n="reference"></label><textarea id="mutationReference" spellcheck="false"></textarea></div><div><label for="mutationSample" data-lab-i18n="sample"></label><textarea id="mutationSample" spellcheck="false"></textarea></div></div>
-            <div class="lab-controls"><div><label for="mutationEditTarget" data-lab-i18n="editTarget"></label><select id="mutationEditTarget"><option value="sample">Sample</option><option value="reference">Reference</option></select></div><div><label for="mutationEditPosition" data-lab-i18n="position"></label><input id="mutationEditPosition" type="number" min="1" value="1"></div><div><label for="mutationEditBase" data-lab-i18n="replacement"></label><select id="mutationEditBase"><option>A</option><option>T</option><option>G</option><option>C</option></select></div><div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><button id="mutationSubstitute" class="lab-btn" data-lab-i18n="substitute" type="button"></button><button id="mutationInsert" class="lab-btn" data-lab-i18n="insert" type="button"></button><button id="mutationDelete" class="lab-btn" data-lab-i18n="delete" type="button"></button></div></div>
-            <button id="mutationCompare" class="lab-btn primary" data-lab-i18n="compare" type="button"></button>
-          </article>
-          <article class="lab-card"><h3 data-lab-i18n="variant"></h3><div class="lab-grid"><div class="lab-metric"><span data-lab-i18n="variant"></span><strong id="mutationType">—</strong></div><div class="lab-metric"><span data-lab-i18n="changed"></span><strong id="mutationBases">0</strong></div><div class="lab-metric"><span data-lab-i18n="aaDiff"></span><strong id="mutationAAChanges">0</strong></div><div class="lab-metric"><span>Δ length</span><strong id="mutationDelta">0 nt</strong></div></div><p id="mutationAA" class="lab-note"></p><div class="lab-two"><div class="lab-seq"><strong data-lab-i18n="refFrame"></strong><span id="mutationReferenceAA">—</span></div><div class="lab-seq"><strong data-lab-i18n="sampleFrame"></strong><span id="mutationSampleAA">—</span></div></div></article>
-          <article class="lab-card"><h3 data-lab-i18n="alignment"></h3><div id="mutationAlignment" class="lab-align"></div><p id="mutationNote" class="lab-note"></p><p class="lab-note">Frame +1 means translation begins at nucleotide 1 of each supplied 5′→3′ coding-strand sequence. This is an educational coding-sequence comparison, not clinical variant interpretation.</p></article>
-        </section>
-        <section class="lab-panel" data-lab-panel="expression" hidden>
-          <article class="lab-card"><h3 data-lab-i18n="expression"></h3><canvas id="expressionCanvas" class="lab-canvas" aria-label="Gene expression process from nucleus to cytoplasm"></canvas>
-            <div class="lab-stage-buttons"><button data-stage="0" data-lab-i18n="transcription" type="button"></button><button data-stage="1" data-lab-i18n="splicing" type="button"></button><button data-stage="2" data-lab-i18n="translation" type="button"></button></div>
-            <p id="exprStageLabel" class="lab-note"></p><div class="lab-progress"><progress id="exprProgress" max="100" value="0"></progress><strong id="exprProgressLabel">0%</strong></div>
-            <div class="lab-controls"><div><label for="expressionSpeed"><span data-lab-i18n="speed"></span>: <strong id="expressionSpeedValue">1.0×</strong></label><input id="expressionSpeed" type="range" min="0.5" max="2" step="0.1" value="1"></div><div style="display:flex;align-items:end"><button id="expressionPlay" class="lab-btn primary" data-lab-i18n="play" type="button"></button></div></div>
-          </article>
-          <article class="lab-card"><h3 data-lab-i18n="transcriptIntegrity"></h3><div class="lab-two"><div class="lab-seq"><strong data-lab-i18n="exon1"></strong><span id="exprExon1"></span></div><div class="lab-seq"><strong data-lab-i18n="intron"></strong><span id="exprIntron"></span></div><div class="lab-seq"><strong data-lab-i18n="exon2"></strong><span id="exprExon2"></span></div><div class="lab-seq"><strong data-lab-i18n="pre"></strong><span id="exprPre"></span></div><div class="lab-seq"><strong data-lab-i18n="mature"></strong><span id="exprMature"></span></div><div class="lab-seq"><strong data-lab-i18n="protein"></strong><span id="exprProtein"></span></div></div><p class="lab-note" data-lab-i18n="modelNote"></p></article>
-          <article class="lab-card"><h3 data-lab-i18n="expressionMetrics"></h3><div class="lab-grid"><div class="lab-metric"><span data-lab-i18n="preLength"></span><strong id="exprPreLength">21 nt</strong></div><div class="lab-metric"><span data-lab-i18n="matureLength"></span><strong id="exprMatureLength">15 nt</strong></div><div class="lab-metric"><span data-lab-i18n="aaCount"></span><strong id="exprAA">4</strong></div></div></article>
-        </section>
-        <p class="lab-foot" data-lab-i18n="educational"></p>
+        <iframe id="dnaLabFrame" title="DNA Lab Simulators" src="./dna-lab-simulators.html" width="100%" height="900" style="display:block;width:100%;min-height:720px;border:0;border-radius:16px;background:#070e1a"></iframe>
       </section>
-      <footer class="app-footer"><span>DNA Analyzer · V3.2</span><span data-i18n="educational">Educational use only · Not for clinical decisions</span></footer>
+            <footer class="app-footer"><span>DNA Analyzer · V3.2</span><span data-i18n="educational">Educational use only · Not for clinical decisions</span></footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
