@@ -80,7 +80,7 @@ function ensureDNALab(){
     const initializeEmbeddedLab=()=>{
       if(embeddedLabReady)return;
       const doc=dnaLabFrame.contentDocument;
-      if(!doc?.location?.pathname.endsWith("/dna-lab-simulators.html")||doc.readyState!=="complete")return;
+      if(!doc||!(/\/dna-lab-simulators(?:\.html)?\/?$/.test(doc.location.pathname))||doc.readyState!=="complete")return;
       embeddedLabReady=true;
       for(const [id,language] of [["btnEn","en"],["btnBn","bn"]]){
         doc?.getElementById(id)?.addEventListener("click",()=>{
