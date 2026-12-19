@@ -170,7 +170,7 @@ async function runAnalysis({scroll=true}={}){
     label.textContent=state.sixFrame?(state.language==="bn"?"৬টি frame scan হচ্ছে…":"Scanning 6 frames…"):(state.language==="bn"?"৩টি forward frame scan হচ্ছে…":"Scanning 3 forward frames…");await wait(reduced?0:360);
     state.analysis=analyzeDNA(raw,{sixFrame:state.sixFrame,minOrfLength:0,coordinateStyle:"strand",sortBy:"genomic"});state.activeORF=null;
     const firstCut=state.analysis.restrictionSites.find(site=>site.hits.length>0);state.selectedEnzyme=firstCut?.name||ENZYMES[0]?.name||"";$("#enzymeSelect").value=state.selectedEnzyme;
-    $("#results").hidden=false;renderAll();setStatus("Analysis complete · sequence processed locally.","success");
+    $("#results").hidden=false;$("#resultsEmpty").hidden=true;renderAll();setStatus("Analysis complete · sequence processed locally.","success");
     if(scroll)$("#results").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
   }catch(error){setStatus(error instanceof Error?error.message:"Analysis failed.","error");}
   finally{scan.classList.remove("scanning");button.disabled=false;button.classList.remove("is-loading");spinner.hidden=true;label.textContent=originalLabel;}
@@ -178,6 +178,7 @@ async function runAnalysis({scroll=true}={}){
 function clearPreviousResults(){
   state.analysis=null;
   $("#results").hidden=true;
+  $("#resultsEmpty").hidden=false;
   $("#printReport").innerHTML="";
 }
 async function loadFastaFile(file){
