@@ -27,6 +27,18 @@ export function animateValue(element, end, suffix = "", decimals = 0, duration =
   };
   state.id = requestAnimationFrame(step);
 }
+export function scheduleElement(element, callback, delay = 0) {
+  if (!element || typeof callback !== "function") return;
+  const safeDelay = Number.isFinite(delay) && delay >= 0 ? delay : 0;
+  const previous = timerJobs.get(element);
+  if (previous) clearTimeout(previous);
+  const timer = setTimeout(() => {
+    if (timerJobs.get(element) !== timer) return;
+    timerJobs.delete(element);
+    callback();
+  }, safeDelay);
+  timerJobs.set(element, timer);
+}
 export function cancelValueAnimation(element) {
   const state = frameJobs.get(element);
   if (state) { state.cancelled = true; if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(state.id); frameJobs.delete(element); }
