@@ -243,7 +243,10 @@ export function createDNALab(options){
   }
   function applyMutationEdit(kind){
     const target=q("#mutationEditTarget").value==="reference"?q("#mutationReference"):q("#mutationSample");
-    const sequence=normalizeDNA(target.value),position=Math.max(1,Math.min(sequence.length,Number(q("#mutationEditPosition").value)||1)),base=q("#mutationEditBase").value;
+    let sequence;
+    try{sequence=validateDNASequence(target.value,{language:lang(),field:q("#mutationEditTarget").value==="reference"?"Reference DNA":"Sample DNA"});}
+    catch{renderMutation();return;}
+    const position=Math.max(1,Math.min(sequence.length,Number(q("#mutationEditPosition").value)||1)),base=q("#mutationEditBase").value;
     if(kind==="substitute"&&sequence.length)target.value=sequence.slice(0,position-1)+base+sequence.slice(position);
     if(kind==="insert")target.value=sequence.slice(0,position)+base+sequence.slice(position);
     if(kind==="delete"&&sequence.length)target.value=sequence.slice(0,position-1)+sequence.slice(position);
