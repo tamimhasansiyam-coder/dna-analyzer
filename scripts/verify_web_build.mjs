@@ -72,3 +72,15 @@ if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new
 if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing precache, relative-scope handling, or old-cache cleanup.");
 if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
+const visualChecks = [
+  ["DNA Lab pill nowrap", html.includes('class="icon-button dna-lab-pill"') && theme.includes(".dna-lab-pill{white-space:nowrap;flex-shrink:0")],
+  ["compact single-line brand subtitle", theme.includes(".brand small{white-space:nowrap;font-size:9px;letter-spacing:.075em")],
+  ["dark radial canvas", css.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)")],
+  ["single horizontal alignment scroller", css.includes(".lab-align-scroll{") && css.includes("overflow-x:auto")],
+  ["codon amino-acid pills", css.includes(".lab-aa-pill.changed")],
+  ["canvas scene components", app.includes("const split=w*.59") && app.includes("PRE_MRNA") && app.includes("MATURE_MRNA") && app.includes("RNA") && app.includes("STOP · UAG")],
+  ["reduced-motion and hidden-tab animation guards", app.includes("reduce?.matches") && app.includes("document.hidden")]
+];
+for (const [name, passed] of visualChecks) if (!passed) throw new Error("DNA Lab visual regression: " + name);
+console.log("DNA Lab visual system, alignment layout and scientific canvas scenes: PASS");
+
