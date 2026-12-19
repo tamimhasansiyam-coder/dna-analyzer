@@ -27,7 +27,7 @@ function registerServiceWorker(){
 }
 
 function t(key){return words[state.language][key] || key;}
-function updateSequenceModeUI(){const mode=$("#sequenceMode");if(!mode)return;mode.value=state.mode;const title=$("#sequenceTitleText");if(title)title.textContent=state.mode+" sequence";const meta=$("#inputMeta");if(meta)meta.textContent=state.mode==="DNA"?"Allowed: A T G C":"Allowed: A U G C";}
+function updateSequenceModeUI(){const mode=$("#sequenceMode");if(!mode)return;mode.value=state.mode;const title=$("#sequenceTitleText");if(title)title.textContent=state.mode+" sequence";const meta=$("#inputMeta");if(meta)meta.textContent=state.language==="bn"?(state.mode==="DNA"?"অনুমোদিত: A T G C":"অনুমোদিত: A U G C"):(state.mode==="DNA"?"Allowed: A T G C":"Allowed: A U G C");const input=$("#sequenceInput");if(input)input.placeholder=state.mode==="DNA"?"Paste DNA sequence or FASTA (>header)...":"Paste RNA sequence or FASTA (>header)...";}
 function setStatus(message, kind=""){const el=$("#statusMessage");el.textContent=message;el.className="status-message "+kind;}
 function setLanguage(){
   document.documentElement.lang=state.language==="bn"?"bn":"en";
