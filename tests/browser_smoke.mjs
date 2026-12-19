@@ -91,10 +91,12 @@ try{
   if(JSON.stringify(hbbProtein[0])!==JSON.stringify(expectedRef)||JSON.stringify(hbbProtein[1])!==JSON.stringify(expectedSample))throw Error("HBB preset translation mismatch: "+JSON.stringify(hbbProtein));
   if((await lab.locator("#posInfo").textContent()).trim()!=="Pos 20: A → T")throw Error("HBB preset must highlight nucleotide 20 A → T");
 
+  await lab.locator('[data-tab="helix"]').click();
   await lab.locator("#hSeqInput").fill("ATGR");
   await lab.locator(".lab-validation-error").first().waitFor({state:"visible"});
   if((await lab.locator("#hGc").textContent()).trim()!=="—")throw Error("Invalid helix DNA must not show GC metrics");
   await lab.locator("#hSeqInput").fill("ATGCGTACGTAG");
+  await lab.locator('[data-tab="mutation"]').click();
   await lab.locator("#refInput").fill("ATGM");
   await lab.locator(".lab-validation-error").first().waitFor({state:"visible"});
   if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!=="")throw Error("Invalid mutation DNA must clear all analysis output");
