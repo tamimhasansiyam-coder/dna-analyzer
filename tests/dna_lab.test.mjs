@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {alignGlobal,classifyMutation,expressionModel,helixMetrics,translateDNAFrame1} from "../web/dna_lab.js";
+import {alignGlobal,classifyMutation,expressionModel,helixMetrics,normalizeDNA,translateDNAFrame1,validateDNASequence} from "../web/dna_lab.js";
 
 test("HBB sickle-cell preset is a clean Frame +1 Glu-to-Val missense",()=>{
   const r=classifyMutation("ATGGTGCACCTGACTCCTGAGGAGAAG","ATGGTGCACCTGACTCCTGTGGAGAAG");
@@ -41,4 +41,13 @@ test("expression sequence is exact across transcription, splicing and translatio
 });
 test("helix metrics report exact GC and hydrogen-bond counts",()=>{
   assert.deepEqual(helixMetrics("ATGC"),{length:4,gcPercent:50,hydrogenBonds:10});
+});
+test("DNA Lab rejects invalid bases without stripping and reports positions",()=>{
+  assert.throws(()=>validateDNASequence("ATGR"),error=>/Invalid DNA sequence/.test(error.message)&&/'R' at 4/.test(error.message));
+  assert.throws(()=>normalizeDNA("ATGM"),/'M' at 4/);
+  assert.throws(()=>classifyMutation("ATGU","ATGC"),/'U' at 4/);
+  assert.throws(()=>helixMetrics("ATG1"),/'1' at 4/);
+});
+test("DNA Lab shared validator provides Bengali invalid-position errors",()=>{
+  assert.throws(()=>validateDNASequence("ATGV",{language:"bn"}),error=>/অবস্থান 4/.test(error.message));
 });
