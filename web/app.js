@@ -2,7 +2,7 @@ import { analyzeDNA, generateSummary, AA3, ENZYMES } from "./dna_engine.js";
 import { animateValue, animateDonut, observeTabIndicator, copyText, scheduleElement } from "./ui_animations.js";
 
 const $ = selector => document.querySelector(selector);
-const state = { analysis:null, language:"en", summaryLanguage:"en", proteinFormat:"one", activeORF:null, selectedEnzyme:"" };
+const state = { analysis:null, language:"en", sixFrame:true, proteinFormat:"one", activeORF:null, selectedEnzyme:"" };
 const SAMPLES = {
   insulin: ">Insulin coding demo · synthetic educational sequence\nATGGCCCTGCTGGCCCTGCTGGCCCTGGGCGCCCTGTACCTGGTGTGTGGCCAGCACCTGTGCGGCTCCCACCTGGTGGAGGCTCTCTACCTGGTGTGCGGCGAGCAGCTGCTGCAGCTGTAA",
   gfp: ">GFP core · synthetic educational sequence\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGGTCGAGCTGGACGGCGACGTAAACGGCCACAAGTTCAGCGTGTCCGGCGAGGGCGAGGGCGATGCCACCTACGGCAAGCTGACCCTGAAGTTCATCTGCACCACCGGCAAGCTGTAA",
@@ -14,8 +14,8 @@ const CUTS = {
   XhoI:{offset:1}, PstI:{offset:5}, KpnI:{offset:5}, SmaI:{offset:3}
 };
 const words = {
-  en:{workspace:"BIOINFORMATICS WORKSPACE",title:"Understand your sequence.",subtitle:"Explore DNA composition, open reading frames and protein properties.",inputLabel:"INPUT",sequenceTitle:"DNA sequence",loadSample:"Load sample",analyze:"Analyze sequence",report:"ANALYSIS REPORT",copySummary:"Copy summary",fullSummary:"Full summary",overview:"Overview",map:"Map",protein:"Protein",gel:"Gel",length:"Length",expected:"expected composition",tm:"Tm estimate",orfsFound:"ORFs found",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Expected GC% accounts for ambiguous IUPAC bases. The profile is descriptive, not a quality score.",linearMap:"Linear sequence map",orfList:"Complete ORFs",cutSites:"Restriction cut sites",proteinSequence:"Protein sequence",residues:"Residues",molecularWeight:"Average molecular weight",mwNote:"Average free amino-acid masses minus peptide-bond water loss. Unknown residues make total mass unavailable.",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"Virtual schematic only. Canonical cleavage offsets are used; this is not an experimental gel prediction.",educational:"Educational use only · Not for clinical decisions",copySuccess:"Summary copied.",copyError:"Could not copy summary.",empty:"Enter a DNA sequence first.",noORF:"No complete ORFs found.",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"},
-  bn:{workspace:"বায়োইনফরমেটিক্স ওয়ার্কস্পেস",title:"আপনার DNA sequence বুঝুন।",subtitle:"DNA composition, open reading frame ও protein properties বিশ্লেষণ করুন।",inputLabel:"ইনপুট",sequenceTitle:"DNA sequence",loadSample:"নমুনা দিন",analyze:"বিশ্লেষণ করুন",report:"বিশ্লেষণ রিপোর্ট",copySummary:"সামারি কপি",fullSummary:"সম্পূর্ণ সামারি",overview:"সারসংক্ষেপ",map:"ম্যাপ",protein:"প্রোটিন",gel:"জেল",length:"দৈর্ঘ্য",expected:"প্রত্যাশিত composition",tm:"Tm অনুমান",orfsFound:"ORF সংখ্যা",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Ambiguous IUPAC base-এর প্রত্যাশিত GC% দেখানো হয়েছে; এটি quality score নয়।",linearMap:"Linear sequence map",orfList:"সম্পূর্ণ ORF",cutSites:"Restriction cut site",proteinSequence:"Protein sequence",residues:"Residue সংখ্যা",molecularWeight:"গড় molecular weight",mwNote:"Average free amino-acid mass থেকে peptide-bond water loss বাদ দেওয়া হয়। অজানা residue থাকলে মোট mass নির্ণয় করা যায় না।",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"এটি একটি virtual schematic; canonical cleavage offset ব্যবহার করা হয়, experimental gel prediction নয়।",educational:"শিক্ষামূলক ব্যবহার · চিকিৎসা সিদ্ধান্তের জন্য নয়",copySuccess:"সামারি কপি হয়েছে।",copyError:"সামারি কপি করা যায়নি।",empty:"প্রথমে DNA sequence দিন।",noORF:"সম্পূর্ণ ORF পাওয়া যায়নি।",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"}
+  en:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"Complete ATG-to-stop reading frames",workspace:"BIOINFORMATICS WORKSPACE",title:"Understand your sequence.",subtitle:"Explore DNA composition, open reading frames and protein properties.",inputLabel:"INPUT",sequenceTitle:"DNA sequence",loadSample:"Load sample",analyze:"Analyze sequence",report:"ANALYSIS REPORT",copySummary:"Copy summary",fullSummary:"Full summary",overview:"Overview",map:"Map",protein:"Protein",gel:"Gel",length:"Length",expected:"expected composition",tm:"Tm estimate",orfsFound:"ORFs found",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Expected GC% accounts for ambiguous IUPAC bases. The profile is descriptive, not a quality score.",linearMap:"Linear sequence map",orfList:"Complete ORFs",cutSites:"Restriction cut sites",proteinSequence:"Protein sequence",residues:"Residues",molecularWeight:"Average molecular weight",mwNote:"Average free amino-acid masses minus peptide-bond water loss. Unknown residues make total mass unavailable.",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"Virtual schematic only. Canonical cleavage offsets are used; this is not an experimental gel prediction.",educational:"Educational use only · Not for clinical decisions",copySuccess:"Summary copied.",copyError:"Could not copy summary.",empty:"Enter a DNA sequence first.",noORF:"No complete ORFs found.",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"},
+  bn:{sixFrameLabel:"Six-frame ORF Scan",sixFrameHelp:"সম্পূর্ণ ATG-to-stop reading frame scan",workspace:"বায়োইনফরমেটিক্স ওয়ার্কস্পেস",title:"আপনার DNA sequence বুঝুন।",subtitle:"DNA composition, open reading frame ও protein properties বিশ্লেষণ করুন।",inputLabel:"ইনপুট",sequenceTitle:"DNA sequence",loadSample:"নমুনা দিন",analyze:"বিশ্লেষণ করুন",report:"বিশ্লেষণ রিপোর্ট",copySummary:"সামারি কপি",fullSummary:"সম্পূর্ণ সামারি",overview:"সারসংক্ষেপ",map:"ম্যাপ",protein:"প্রোটিন",gel:"জেল",length:"দৈর্ঘ্য",expected:"প্রত্যাশিত composition",tm:"Tm অনুমান",orfsFound:"ORF সংখ্যা",gcProfile:"Sliding-window GC profile",gcDisclaimer:"Ambiguous IUPAC base-এর প্রত্যাশিত GC% দেখানো হয়েছে; এটি quality score নয়।",linearMap:"Linear sequence map",orfList:"সম্পূর্ণ ORF",cutSites:"Restriction cut site",proteinSequence:"Protein sequence",residues:"Residue সংখ্যা",molecularWeight:"গড় molecular weight",mwNote:"Average free amino-acid mass থেকে peptide-bond water loss বাদ দেওয়া হয়। অজানা residue থাকলে মোট mass নির্ণয় করা যায় না।",virtualGel:"Virtual restriction digest",enzyme:"Restriction enzyme",gelNote:"এটি একটি virtual schematic; canonical cleavage offset ব্যবহার করা হয়, experimental gel prediction নয়।",educational:"শিক্ষামূলক ব্যবহার · চিকিৎসা সিদ্ধান্তের জন্য নয়",copySuccess:"সামারি কপি হয়েছে।",copyError:"সামারি কপি করা যায়নি।",empty:"প্রথমে DNA sequence দিন।",noORF:"সম্পূর্ণ ORF পাওয়া যায়নি।",unavailable:"Unavailable (ambiguous residue)",gcWindow:"bp window"}
 };
 let disposeIndicator = null;
 
@@ -35,24 +35,28 @@ function setLanguage(){
   $("#languageToggle").textContent=state.language==="bn"?"EN":"বাংলা";
   if(state.analysis) renderAll();
 }
-function setTheme(theme){document.body.dataset.theme=theme;$("#themeIcon").textContent=theme==="dark"?"☀":"☾";const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#07111F":"#0A1526";}
+function setTheme(theme){
+  document.body.dataset.theme=theme;
+  $("#themeIcon").innerHTML=theme==="dark"
+    ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>';
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#07111F":"#0A1526";
+}
 function switchTab(name){
   document.querySelectorAll(".tab").forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
   document.querySelectorAll(".tab-panel").forEach(panel=>{const active=panel.id==="tab-"+name;panel.classList.toggle("active",active);panel.hidden=!active;});
   disposeIndicator?.();disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
 }
 function summaryHighlights(a){
-  const gcLabel=a.gc>=50?(state.summaryLanguage==="bn"?"GC বেশি":"GC-rich"):(state.summaryLanguage==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
-  const cleanLabel=a.ambiguousCount?(state.summaryLanguage==="bn"?"Ambiguous":"Ambiguous"):(state.summaryLanguage==="bn"?"পরিষ্কার":"Clean");
+  const gcLabel=a.gc>=50?(state.language==="bn"?"GC বেশি":"GC-rich"):(state.language==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
+  const cleanLabel=a.ambiguousCount?(state.language==="bn"?"Ambiguous":"Ambiguous"):(state.language==="bn"?"পরিষ্কার":"Clean");
   const enzymeCount=a.restrictionSites.length;
-  $("#summaryHighlights").innerHTML=[gcLabel,cleanLabel,(state.summaryLanguage==="bn"?`${enzymeCount}টি enzymes`:`${enzymeCount} enzymes`)].map(label=>`<span class="summary-pill">${escapeHTML(label)}</span>`).join("");
+  $("#summaryHighlights").innerHTML=[gcLabel,cleanLabel,(state.language==="bn"?`${enzymeCount}টি enzymes`:`${enzymeCount} enzymes`)].map(label=>`<span class="summary-pill">${escapeHTML(label)}</span>`).join("");
   const names=a.restrictionSites.map(site=>site.name).join(", ");
-  $("#summaryText").textContent=state.summaryLanguage==="bn"
+  $("#summaryText").textContent=state.language==="bn"
     ? `${a.length} bp DNA sequence-এ GC content ${a.gc.toFixed(1)}%। এতে ${a.orfs.length}টি complete ORF এবং ${enzymeCount}টি restriction enzyme-এর cut site পাওয়া গেছে${names?` (${names})`:""}।`
     : `This ${a.length} bp DNA sequence has ${a.gc.toFixed(1)}% GC content, ${a.orfs.length} complete ORFs and cut sites for ${enzymeCount} restriction enzymes${names?` (${names})`:""}.`;
-  $("#summaryTitle").textContent="Smart Analysis Summary";
-  $("#summaryLanguageEn").classList.toggle("active",state.summaryLanguage==="en");
-  $("#summaryLanguageBn").classList.toggle("active",state.summaryLanguage==="bn");
+  $("#summaryTitle").textContent=state.language==="bn"?"স্মার্ট অ্যানালাইসিস সামারি":"Smart Analysis Summary";
 }
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderKpis(a){
@@ -82,9 +86,12 @@ function renderGC(a){
   const area=`${L},${T+innerH} ${points} ${L+innerW},${T+innerH}`;
   const grid=[0,25,50,75,100].map(v=>`<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis-label" x="4" y="${y(v)+3}">${v}%</text>`).join("");
   const circles=rows.map((p,i)=>`<circle class="gc-hit" data-index="${i}" cx="${x(i)}" cy="${y(p.gc)}" r="9"/>`).join("");
-  $("#gcChart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sliding window expected GC percentage chart">${grid}<polygon class="gc-area" points="${area}"/><polyline id="gcLine" class="gc-line" points="${points}"/>${circles}<circle id="gcFocus" class="gc-focus" cx="${x(0)}" cy="${y(rows[0].gc)}" r="4"/><text id="gcTooltip" class="axis-label" x="${L}" y="10">${rows[0].start+1}–${rows[0].end}: ${rows[0].gc.toFixed(1)}%</text><text class="axis-label" x="${L}" y="${H-5}">1</text><text class="axis-label" x="${W-R}" y="${H-5}" text-anchor="end">${a.length} bp</text></svg>`;
+  $("#gcChart").innerHTML=`<div class="gc-chart-frame"><div class="gc-y-axis"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div class="gc-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sliding window expected GC percentage chart"><polygon class="gc-area" points="${area}"/><polyline id="gcLine" class="gc-line" points="${points}"/>${circles}<circle id="gcFocus" class="gc-focus" cx="${x(0)}" cy="${y(rows[0].gc)}" r="4"/></svg><div class="gc-tooltip-pill" id="gcTooltip">${rows[0].start+1}–${rows[0].end}: ${rows[0].gc.toFixed(1)}%</div><div class="gc-x-axis"><span>1 bp</span><span>${a.length.toLocaleString()} bp</span></div></div></div>`;
   animateDonut($("#gcLine"),760);
-  $("#gcChart").querySelectorAll(".gc-hit").forEach(hit=>hit.addEventListener("pointerenter",()=>{const i=Number(hit.dataset.index),p=rows[i],focus=$("#gcFocus"),tip=$("#gcTooltip");focus.setAttribute("cx",x(i));focus.setAttribute("cy",y(p.gc));tip.setAttribute("x",Math.min(W-160,Math.max(L,x(i))));tip.textContent=`${p.start+1}–${p.end}: ${p.gc.toFixed(1)}%`; }));
+  $("#gcChart").querySelectorAll(".gc-hit").forEach(hit=>{
+    const show=()=>{const i=Number(hit.dataset.index),p=rows[i],focus=$("#gcFocus"),tip=$("#gcTooltip");focus.setAttribute("cx",x(i));focus.setAttribute("cy",y(p.gc));tip.textContent=`${p.start+1}–${p.end}: ${p.gc.toFixed(1)}%`;tip.style.left=Math.min(82,Math.max(4,i/Math.max(1,rows.length-1)*100))+"%";};
+    hit.addEventListener("pointerenter",show);hit.addEventListener("focus",show);hit.setAttribute("tabindex","0");
+  });
 }
 function cutPositions(a){return a.restrictionSites.flatMap(site=>site.hits.map(hit=>({name:site.name,motif:site.motif,position:hit+(CUTS[site.name]?.offset??0),siteStart:hit}))).filter(c=>c.position>0&&c.position<a.length).sort((x,y)=>x.position-y.position);}
 function renderMap(a){
@@ -92,7 +99,7 @@ function renderMap(a){
   const cuts=cutPositions(a),W=900,H=205,L=42,R=28,baseY=96,scale=(W-L-R)/Math.max(1,a.length),x=pos=>L+(pos-1)*scale;
   const orfBlocks=a.orfs.map((o,i)=>{const start=Math.min(o.genomicStart,o.genomicEnd),end=Math.max(o.genomicStart,o.genomicEnd),y=o.strand==="+"?baseY-27:baseY+15,width=Math.max(7,x(end)-x(start));return `<rect class="map-orf ${o.strand==="+"?"plus":"minus"}" data-orf="${i}" x="${x(start)}" y="${y}" width="${width}" height="12" rx="4" tabindex="0" role="button" aria-label="Select ORF ${i+1}, frame ${o.frame}"><title>ORF ${i+1} · ${o.strand} strand · ${o.genomicStart}–${o.genomicEnd} bp</title></rect>`;}).join("");
   const cutMarks=cuts.map(c=>`<g class="map-cut-pin" data-cut-name="${escapeHTML(c.name)}" data-cut-position="${c.position}" tabindex="0" role="button" aria-label="${escapeHTML(c.name)} cut site at ${c.position} bp"><line x1="${x(c.position)}" x2="${x(c.position)}" y1="45" y2="151"/><circle cx="${x(c.position)}" cy="45" r="5"/><title>${escapeHTML(c.name)} · ${c.position} bp</title></g>`).join("");
-  $("#linearMap").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linear DNA map with colored ORFs and restriction cut sites"><line class="map-track" x1="${L}" x2="${W-R}" y1="${baseY}" y2="${baseY}"/>${orfBlocks}${cutMarks}<text class="map-label" x="${L}" y="190">1 bp</text><text class="map-label" x="${W-R}" y="190" text-anchor="end">${a.length.toLocaleString()} bp</text></svg>`;
+  $("#linearMap").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linear DNA map with colored ORFs and restriction cut sites"><line class="map-track" x1="${L}" x2="${W-R}" y1="${baseY}" y2="${baseY}"/>${orfBlocks}${cutMarks}</svg><div class="map-axis-labels"><strong>1 bp</strong><strong>${a.length.toLocaleString()} bp</strong></div>`;
   $("#linearMap").querySelectorAll("[data-orf]").forEach(bar=>{const select=()=>{state.activeORF=Number(bar.dataset.orf);renderORFList(a);};bar.addEventListener("click",select);bar.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select();}});});
   $("#linearMap").querySelectorAll(".map-cut-pin").forEach(pin=>{const show=()=>showToast(`${pin.dataset.cutName} · ${pin.dataset.cutPosition} bp`);pin.addEventListener("click",show);pin.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show();}});});
   renderORFList(a);
@@ -135,6 +142,26 @@ function renderAll(){
   summaryHighlights(a);renderKpis(a);renderGC(a);renderMap(a);renderProtein(a);renderGel(a);
   document.querySelectorAll("#results .panel").forEach((card,index)=>{card.classList.remove("reveal");if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)scheduleElement(card,()=>card.classList.add("reveal"),index*45);else card.classList.add("reveal");});
 }
+
+function downloadLabReport(){
+  const a=state.analysis;if(!a){showToast("Analyze a sequence before exporting.");return;}
+  const summary=generateSummary(a,{language:state.language}),enzyme=$("#enzymeSelect").value||state.selectedEnzyme,fragments=digestFragments(a,enzyme);
+  const mapSvg=$("#linearMap").querySelector("svg")?.outerHTML||"",gcSvg=$("#gcChart").querySelector("svg")?.outerHTML||"";
+  const orfRows=a.orfs.map((o,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(o.frame)}</td><td>${escapeHTML(o.strand)}</td><td>${o.genomicStart}–${o.genomicEnd}</td><td>${o.ntLen}</td><td>${o.aaLen}</td><td>${escapeHTML(o.protein||"—")}</td></tr>`).join("");
+  const sites=a.restrictionSites.map(s=>`<tr><td>${escapeHTML(s.name)}</td><td><code>${escapeHTML(s.motif)}</code></td><td>${s.hits.length}</td><td>${s.hits.join(", ")||"—"}</td></tr>`).join("");
+  const kpis=[["Length",a.length+" bp"],["GC content",a.gc.toFixed(2)+"%"],["Estimated Tm",a.tm.toFixed(2)+" °C"],["Complete ORFs",a.orfs.length]];
+  const sequence=escapeHTML(a.sequence.match(/.{1,60}/g)?.join("\n")||a.sequence),protein=escapeHTML(a.protein.match(/.{1,50}/g)?.join("\n")||"—");
+  const gelRows=fragments.map((n,i)=>`<tr><td>${i+1}</td><td>${n.toLocaleString()} bp</td></tr>`).join("");
+  $("#printReport").innerHTML=`<header class="print-header"><img src="./assets/logo.svg" alt="DNA Analyzer"><div><h1>DNA Analyzer — Laboratory Report</h1><p>Generated locally · ${new Date().toLocaleString()}</p></div></header>
+  <section><h2>Sequence metadata</h2><p><strong>FASTA header:</strong> ${escapeHTML(a.header||"Unnamed Sequence")} · <strong>Length:</strong> ${a.length} bp · <strong>Ambiguous bases:</strong> ${a.ambiguousCount} · <strong>ORF scan:</strong> ${a.sixFrame?"Six-frame":"Forward three-frame"}</p><pre class="print-sequence">${sequence}</pre></section>
+  <section><h2>Smart Analysis Summary</h2><p class="print-summary">${escapeHTML(summary.text).replaceAll("\n","<br>")}</p></section>
+  <section><h2>Overview & GC profile</h2><div class="print-kpis">${kpis.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join("")}</div><div class="print-chart">${gcSvg}</div><p class="print-axis">GC profile coordinates: 1 bp — ${a.length} bp · Expected GC: ${a.gc.toFixed(2)}%</p></section>
+  <section><h2>Linear ORF & restriction map</h2><div class="print-chart print-map">${mapSvg}</div><p class="print-axis">Map coordinates: 1 bp — ${a.length} bp · Teal: + strand · Amber: − strand · Coral: restriction cut sites</p><table><thead><tr><th>#</th><th>Frame</th><th>Strand</th><th>Coordinates</th><th>nt</th><th>aa</th><th>Protein</th></tr></thead><tbody>${orfRows||'<tr><td colspan="7">No complete ORFs.</td></tr>'}</tbody></table></section>
+  <section><h2>Protein translation · Frame +1</h2><p><strong>Length:</strong> ${a.protein.length} residues · <strong>MW:</strong> ${a.proteinMW.available?a.proteinMW.mwDa.toFixed(2)+" Da":"Unavailable (ambiguous residue)"}</p><pre class="print-sequence">${protein}</pre></section>
+  <section><h2>Restriction digest & virtual gel</h2><p><strong>Selected enzyme:</strong> ${escapeHTML(enzyme)} · <strong>Fragments:</strong> ${fragments.length} · <strong>Cut sites:</strong> ${Math.max(0,fragments.length-1)}</p><table><thead><tr><th>Enzyme</th><th>Recognition motif</th><th>Sites</th><th>Positions (bp)</th></tr></thead><tbody>${sites||'<tr><td colspan="4">No restriction sites found.</td></tr>'}</tbody></table><table><thead><tr><th>Fragment</th><th>Length</th></tr></thead><tbody>${gelRows}</tbody></table><div class="print-gel">${$("#gelStage").querySelector("svg")?.outerHTML||""}</div></section>
+  <footer class="print-footer">Educational bioinformatics report only. Not clinically validated; Tm and virtual gel are approximate.</footer>`;
+  window.print();
+}
 function showToast(message){const toast=$("#toast");if(!toast)return;toast.textContent=message;toast.classList.add("show");scheduleElement(toast,()=>toast.classList.remove("show"),2000);}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 async function runAnalysis({scroll=true}={}){
@@ -146,8 +173,8 @@ async function runAnalysis({scroll=true}={}){
   try{
     label.textContent=state.language==="bn"?"Sequence পরিষ্কার হচ্ছে…":"Cleaning sequence…";await wait(reduced?0:220);
     label.textContent=state.language==="bn"?"GC% হিসাব হচ্ছে…":"Calculating GC%…";await wait(reduced?0:220);
-    label.textContent=state.language==="bn"?"৬টি frame scan হচ্ছে…":"Scanning 6 frames…";await wait(reduced?0:360);
-    state.analysis=analyzeDNA(raw,{sixFrame:true,minOrfLength:0,coordinateStyle:"strand",sortBy:"genomic"});state.activeORF=null;
+    label.textContent=state.sixFrame?(state.language==="bn"?"৬টি frame scan হচ্ছে…":"Scanning 6 frames…"):(state.language==="bn"?"৩টি forward frame scan হচ্ছে…":"Scanning 3 forward frames…");await wait(reduced?0:360);
+    state.analysis=analyzeDNA(raw,{sixFrame:state.sixFrame,minOrfLength:0,coordinateStyle:"strand",sortBy:"genomic"});state.activeORF=null;
     const firstCut=state.analysis.restrictionSites.find(site=>site.hits.length>0);state.selectedEnzyme=firstCut?.name||ENZYMES[0]?.name||"";$("#enzymeSelect").value=state.selectedEnzyme;
     $("#results").hidden=false;renderAll();setStatus("Analysis complete · sequence processed locally.","success");
     if(scroll)$("#results").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
@@ -163,12 +190,12 @@ function init(){
   $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});
   $("#oneLetter").addEventListener("click",()=>{state.proteinFormat="one";if(state.analysis)renderProtein(state.analysis);});
   $("#threeLetter").addEventListener("click",()=>{state.proteinFormat="three";if(state.analysis)renderProtein(state.analysis);});
-  $("#summaryLanguageEn").addEventListener("click",()=>{state.summaryLanguage="en";if(state.analysis)summaryHighlights(state.analysis);});
-  $("#summaryLanguageBn").addEventListener("click",()=>{state.summaryLanguage="bn";if(state.analysis)summaryHighlights(state.analysis);});
-  $("#copySummary").addEventListener("click",async()=>{const ok=await copyText($("#summaryText").textContent,{onSuccess:()=>showToast(state.summaryLanguage==="bn"?"সামারি কপি হয়েছে।":"Summary copied."),onError:()=>showToast("Could not copy summary.")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
+  $("#sixFrameToggle").addEventListener("change",e=>{state.sixFrame=e.target.checked;});
+  $("#copySummary").addEventListener("click",async()=>{const ok=await copyText($("#summaryText").textContent,{onSuccess:()=>showToast(state.language==="bn"?"সামারি কপি হয়েছে।":"Summary copied."),onError:()=>showToast("Could not copy summary.")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
+  $("#downloadReport").addEventListener("click",downloadLabReport);
   $("#enzymeSelect").innerHTML=ENZYMES.map(e=>`<option value="${e.name}">${e.name} · ${e.motif}</option>`).join("");
   $("#enzymeSelect").addEventListener("change",()=>{state.selectedEnzyme=$("#enzymeSelect").value;if(state.analysis)renderGel(state.analysis);});
-  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sequenceInput").value=SAMPLE;registerServiceWorker();void runAnalysis({scroll:false});
+  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sequenceInput").value=SAMPLE;$("#sixFrameToggle").checked=state.sixFrame;registerServiceWorker();void runAnalysis({scroll:false});
 }
 function loadSample(name){
   $("#sequenceInput").value=SAMPLES[name]||SAMPLE;
