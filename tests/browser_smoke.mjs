@@ -121,6 +121,7 @@ try{
   await page.locator("#sequenceInput").fill("AUGGCUUAA");
   await page.locator("#analyzeButton").click();
   await page.waitForFunction(()=>!document.querySelector("#results")?.hidden,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#kpiLength")?.textContent.trim()==="9"&&document.querySelector("#proteinSequence")?.textContent.trim()==="MA",{timeout:5000});
   if((await page.locator("#kpiLength").textContent()).trim()!=="9"||(await page.locator("#proteinSequence").textContent()).trim()!=="MA")throw Error("Valid RNA analysis output mismatch");
   await page.locator("#sequenceInput").fill("AUGT");
   await page.locator("#analyzeButton").click();
