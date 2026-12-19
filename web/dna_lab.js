@@ -100,7 +100,7 @@ export function createDNALab(options){
   }
   function drawHelix(){
     const canvas=q("#helixCanvas");if(!canvas)return;
-    const size=canvasSize(canvas),ctx=size.ctx,w=size.w,h=size.h,dna=normalizeDNA(q("#helixSequence").value),windowSeq=dna.slice(helixOffset,helixOffset+12);
+    let dna;try{dna=validateDNASequence(q("#helixSequence").value,{language:lang(),field:"Helix DNA"});}catch(error){const size=canvasSize(canvas);size.ctx.clearRect(0,0,size.w,size.h);["#helixWindowGC","#helixWindowHB","#helixWindowLength","#helixFullGC","#helixFullHB","#helixFullLength"].forEach(selector=>{if(q(selector))q(selector).textContent="—";});let notice=q("#helixValidationError");if(!notice){notice=document.createElement("p");notice.id="helixValidationError";notice.className="lab-validation-error";q("#helixSequence").insertAdjacentElement("afterend",notice);}notice.textContent=error.message;return;}const size=canvasSize(canvas),ctx=size.ctx,w=size.w,h=size.h,windowSeq=dna.slice(helixOffset,helixOffset+12);
     ctx.clearRect(0,0,w,h);stageBackground(ctx,w,h);
     const x0=34,x1=w-34,span=Math.max(1,x1-x0),dx=windowSeq.length>1?span/(windowSeq.length-1):0;
     const cy=h*.5,amp=Math.min(65,h*.27),rad=twist*Math.PI/180;
@@ -207,8 +207,8 @@ export function createDNALab(options){
   }
   function renderMutation(){
     let result;
-    try{result=classifyMutation(q("#mutationReference").value,q("#mutationSample").value);}
-    catch(error){q("#mutationType").textContent="Limit";q("#mutationAA").textContent=error.message;q("#mutationAlignment").textContent="";return;}
+    try{validateDNASequence(q("#mutationReference").value,{language:lang(),field:"Reference DNA"});validateDNASequence(q("#mutationSample").value,{language:lang(),field:"Sample DNA"});result=classifyMutation(q("#mutationReference").value,q("#mutationSample").value);q("#mutationValidationError")?.remove();}
+    catch(error){q("#mutationType").textContent=lang()==="bn"?"ইনপুট ত্রুটি":"Input error";q("#mutationDelta").textContent="—";q("#mutationBases").textContent="—";q("#mutationAAChanges").textContent="—";q("#mutationAA").textContent=error.message;q("#mutationAlignment").textContent="";q("#mutationReferenceAA").textContent="—";q("#mutationSampleAA").textContent="—";let notice=q("#mutationValidationError");if(!notice){notice=document.createElement("p");notice.id="mutationValidationError";notice.className="lab-validation-error";q("#mutationCompare").insertAdjacentElement("afterend",notice);}notice.textContent=error.message;return;}
     q("#mutationType").textContent=result.type;
     q("#mutationDelta").textContent=(result.delta>0?"+":"")+result.delta+" nt";
     q("#mutationBases").textContent=String(result.changedBases);q("#mutationAAChanges").textContent=String(result.aaDifferences??0);
