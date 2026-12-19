@@ -344,10 +344,10 @@ export function analyzeDNA(raw, {
       : "GC-based rough estimate; salt and strand concentration not supplied",
     dsMWkDa:(composition.length * 650) / 1000,
     sixFrame, orfs, protein, proteinMW,
-    mrna:mode === "RNA" ? sequence : sequence.replace(/T/g, "U"),
-    complement:mode === "RNA" ? [...sequence].map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : complement(sequence),
-    reverseComplement:mode === "RNA" ? [...sequence].reverse().map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : reverseComplement(sequence),
-    restrictionSites:mode === "RNA" ? [] : findRestrictionSites(dnaSequence)
+    mrna:parsed.mode === "RNA" ? sequence : sequence.replace(/T/g, "U"),
+    complement:parsed.mode === "RNA" ? [...sequence].map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : complement(sequence),
+    reverseComplement:parsed.mode === "RNA" ? [...sequence].reverse().map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : reverseComplement(sequence),
+    restrictionSites:parsed.mode === "RNA" ? [] : findRestrictionSites(dnaSequence)
   };
 }
 
