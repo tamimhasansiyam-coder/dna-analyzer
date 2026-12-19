@@ -55,7 +55,8 @@ Open **Workers & Pages → dna-analyzer → Deployments** to inspect the product
 
 - Responsive, SafeArea-aware mobile-first header and layout; exact user-supplied squircle logo remains at `web/assets/logo.svg` and is used as the SVG favicon.
 - Light/dark theme toggle and EN/বাংলা interface/summary.
-- Local-only FASTA/sequence input and analysis using `analyzeDNA()`; Smart Summary powered by `generateSummary()`.
+- Production starts with an empty DNA sequence input and a minimal empty Results state. Users may paste DNA/FASTA text or upload `.fasta`/`.fa`/`.fna`/`.fas` files; uploads are read locally and never auto-run. Analysis starts only when the user explicitly taps **Analyze sequence**. No sample/demo sequences or quick-load controls are shipped in the UI. Test fixtures remain under `tests/` and are excluded from the static `dist/` build.
+- Local-only FASTA/sequence analysis using `analyzeDNA()`; Smart Summary powered by `generateSummary()`.
 - Animated KPI cards, expected-composition sliding-window GC profile, linear ORF/restriction map, expandable ORF details, protein 1-letter/3-letter view, and virtual restriction digest/gel schematic.
 
 ## Limitations
