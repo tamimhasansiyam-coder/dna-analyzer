@@ -349,10 +349,13 @@ export function generateSummary(analysis, { language = "en" } = {}) {
   }
   const bn = language === "bn";
   const gc = Number(analysis.gc);
-  const gcLabel = !Number.isFinite(gc) ? "Unavailable"
-    : gc >= 60 ? (bn ? "GC-rich" : "GC-rich")
-    : gc <= 40 ? (bn ? "AT-rich" : "AT-rich")
-    : (bn ? "Balanced" : "Balanced");
+  const gcLabel = !Number.isFinite(gc)
+    ? (bn ? "তথ্য নেই" : "Unavailable")
+    : gc >= 60
+      ? (bn ? "GC বেশি" : "GC-rich")
+      : gc <= 40
+        ? (bn ? "AT বেশি" : "AT-rich")
+        : (bn ? "মাঝামাঝি" : "Balanced");
 
   const orfs = Array.isArray(analysis.orfs) ? analysis.orfs : [];
   const largest = orfs.length
@@ -392,7 +395,7 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     `Ends with in-frame stop: ${analysis.sequence?.length % 3 === 0 && STOP_CODONS.has(analysis.sequence?.slice(-3)) ? "Yes" : "No"}`,
     `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "None found"}`,
     `Frame +1 protein MW: ${massText}`,
-    "Note: Tm is an estimate; sequence context, salt and strand concentration are not modeled."
+    "Note: GC status is a descriptive heuristic; Tm is an estimate and sequence context, salt and strand concentration are not modeled."
   ];
 
   return {
