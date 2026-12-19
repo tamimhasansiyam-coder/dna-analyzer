@@ -1,64 +1,54 @@
 # DNA to Protein Analyzer
 
-A lightweight DNA sequence analysis application built with **Python** and **Flet**. It provides a simple interface for exploring basic nucleotide statistics and translating a supplied coding DNA sequence into a protein sequence.
+A lightweight educational DNA sequence analysis application built with Python and Flet.
 
-> **Project status:** Experimental / learning project. Results are educational estimates and should not be used for clinical, diagnostic, or research-grade decisions without independent validation.
+> **Status:** Experimental / educational. Do not use for clinical, diagnostic, or validated research decisions.
 
 ## Features
 
-- **FASTA cleanup:** skips FASTA header lines (lines beginning with `>`) and removes whitespace.
-- **Sequence validation:** accepts the DNA bases `A`, `T`, `G`, and `C`; reports other characters.
-- **Nucleotide statistics:** sequence length, A/T/G/C counts, and GC content.
-- **Melting-temperature estimate:** Wallace rule for short sequences and a simple long-sequence approximation for longer sequences.
-- **Sequence transformations:** complementary DNA, reverse complement, and mRNA transcription.
-- **Protein translation:** codons, three-letter amino-acid names, and one-letter protein sequence.
-- **ORF mode:** begins at the first `AUG` in the translated mRNA and stops at the first in-frame stop codon.
-- **Protein molecular-weight estimate:** calculated from amino-acid residue weights.
-- **Report tools:** load a sample sequence, clear the input, and copy the analysis report.
-
-## Requirements
-
-- Python 3.10 or newer
-- Flet
+- FASTA cleanup and IUPAC DNA validation (A, C, G, T, R, Y, S, W, K, M, B, D, H, V, N).
+- Nucleotide counts and expected GC content for ambiguous bases.
+- Complement and reverse-complement transformations with IUPAC support.
+- Coding-strand DNA-to-mRNA transcription and standard genetic-code translation.
+- Translation stops at the first in-frame stop codon; unresolved ambiguous codons display as X.
+- Six-frame ORF scan (three forward and three reverse-complement frames), reporting complete ATG-to-stop ORFs and 1-based inclusive coordinates.
+- Approximate protein molecular weight using average residue masses.
+- Rough melting-temperature estimates with the selected method and limitations disclosed.
+- Copyable text report, sample sequence, and clear controls.
 
 ## Run locally
-
-Clone the repository and open its directory:
 
 ```bash
 git clone https://github.com/tamimhasansiyam-coder/dna-analyzer.git
 cd dna-analyzer
-```
-
-Install the dependency and start the application:
-
-```bash
 python -m pip install flet
 python main.py
 ```
 
-## Input format
+## Run scientific regression tests
 
-Paste a raw DNA sequence or a FASTA-formatted sequence. For example:
+No third-party test dependency is required:
 
-```text
->sample_sequence
-ATGGTGCATCTGACTCCTGAGGAGAAGTCT
+```bash
+python -m unittest discover -s tests -v
 ```
 
-The current parser skips FASTA header lines and whitespace. The analysis currently expects an unambiguous DNA sequence containing only `A`, `T`, `G`, and `C`.
+GitHub Actions runs these tests on pushes to main and feature branches, and on pull requests targeting main.
 
-## Current scope and limitations
+## Interpretation and limitations
 
-- The supplied sequence is treated as a **5′ → 3′ coding strand**.
-- Translation uses the standard genetic code represented in the application.
-- ORF mode checks the first `AUG` only; it does not scan all reading frames or both strands.
-- The melting temperature and molecular-weight values are approximations.
-- Ambiguous IUPAC nucleotide symbols (such as `N`, `R`, or `Y`) are not currently supported.
-- This is not a full bioinformatics pipeline and does not perform sequence alignment, variant calling, gene prediction, or biological validation.
+- Translation assumes the standard genetic code and a coding-strand input for the default frame.
+- Ambiguous codons resolve to an amino acid only when every possible expansion encodes the same residue; otherwise they become X.
+- The six-frame ORF scan reports complete ORFs that start with ATG and terminate at an in-frame stop codon. It does not claim gene prediction or biological validation.
+- GC content for ambiguous bases is an expected-composition estimate.
+- Tm is a rough estimate. Salt concentration, oligo concentration, mismatch, and sequence context are not modeled.
+- Protein molecular weight is an estimate based on average residue masses.
+- No sequence alignment, variant calling, gene annotation, or clinical interpretation is performed.
 
-## Repository
+## Repository layout
 
-Source code: [`main.py`](main.py)
-
-Issues and suggestions are welcome through the repository's GitHub Issues.
+- main.py: Flet user interface.
+- dna_core.py: sequence validation, transformations, translation, ORF scanning, and calculations.
+- tests/test_dna_core.py: scientific regression tests.
+- .github/workflows/tests.yml: automated test workflow.
+- .github/workflows/build_apk.yml: Android APK build workflow.
