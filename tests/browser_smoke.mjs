@@ -61,17 +61,33 @@ try{
   if(!framePath.endsWith("/dna-lab-simulators"))throw Error("Iframe did not use Cloudflare's canonical extensionless route: "+framePath);
   if(await lab.locator(".tabs .tab-btn").count()!==3)throw Error("Embedded DNA Lab must expose all three tabs");
 
-  // Parent app must recognize the iframe after Cloudflare's 308 canonicalization.
+  // The drawer is the only language control; it drives all Lab simulator text.
+  const labHeaderCount=await lab.locator(".header, .lang-switch, #btnEn, #btnBn").count();
+  if(labHeaderCount!==0)throw Error("Duplicate inner DNA Lab header or language switcher remains");
+  if(await lab.locator("html").getAttribute("lang")!=="en"||(await lab.locator('[data-tab="helix"]').textContent()).trim()!=="Helix")throw Error("Global English state did not initialize the embedded Lab");
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
   await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
-  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnEn")?.classList.contains("active"),null,{timeout:5000}).catch(()=>{throw Error("Embedded lab readiness handshake did not synchronize initial English state");});
   await page.locator("#languageToggle").click();
-  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnBn")?.classList.contains("active"),null,{timeout:5000}).catch(()=>{throw Error("Parent language toggle did not synchronize embedded DNA Lab");});
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.lang==="bn",null,{timeout:5000}).catch(()=>{throw Error("Global বাংলা switch did not synchronize embedded DNA Lab");});
+  if((await lab.locator('[data-tab="helix"]').textContent()).trim()!=="হেলিক্স")throw Error("Embedded Lab tab labels did not switch to বাংলা");
   await page.locator("#languageToggle").click();
-  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.getElementById("btnEn")?.classList.contains("active"),null,{timeout:5000}).catch(()=>{throw Error("Embedded DNA Lab did not switch back to English");});
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.lang==="en",null,{timeout:5000}).catch(()=>{throw Error("Global English switch did not synchronize embedded DNA Lab");});
+  await page.locator("#themeToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.dataset.theme==="dark",null,{timeout:5000}).catch(()=>{throw Error("Global dark theme did not synchronize embedded Lab");});
+  await page.locator("#themeToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.dataset.theme==="light",null,{timeout:5000}).catch(()=>{throw Error("Global light theme did not synchronize embedded Lab");});
+  const labColors=await lab.locator("body, .card, .metrics").evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+  if(labColors[0]!=="rgb(243, 247, 250)"||labColors[1]!=="rgb(255, 255, 255)"||labColors[2]!=="rgb(237, 243, 247)")throw Error("Light theme surfaces were not applied inside DNA Lab: "+JSON.stringify(labColors));
   await page.locator("#drawerClose").click();
   await page.waitForTimeout(320);
+
+  await lab.locator('[data-tab="mutation"]').click();
+  await lab.locator("#mPreset").selectOption("missense");
+  const hbb=await lab.locator("#refInput, #sampleInput").evaluateAll(els=>els.map(el=>el.value));
+  if(hbb[0]!=="ATGGTGCACCTGACTCCTGAGGAGAAG"||hbb[1]!=="ATGGTGCACCTGACTCCTGTGGAGAAG")throw Error("HBB Sickle Cell preset sequences are incorrect: "+JSON.stringify(hbb));
+  const hbbProtein=await lab.locator("#alignGrid .aa-row").evaluateAll(rows=>rows.map(row=>row.innerText));
+  if(!hbbProtein[0].includes("Met")||!hbbProtein[0].includes("Glu")||!hbbProtein[1].includes("Val"))throw Error("HBB preset translation did not show expected amino-acid substitution: "+JSON.stringify(hbbProtein));
 
   const removedShortcuts=await page.locator("[data-drawer-tool]").count();
   if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
