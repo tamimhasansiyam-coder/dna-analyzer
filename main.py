@@ -57,12 +57,15 @@ def main(page: ft.Page):
         status_text.color = "#60738B"
         page.update()
 
-    def copy_report(e):
+    async def copy_report(e):
         if not report_data["text"]:
             show_status("Analyze a sequence first.", True)
             return
-        page.set_clipboard(report_data["text"])
-        show_status("Report copied to clipboard.")
+        try:
+            await ft.Clipboard().set(report_data["text"])
+            show_status("Report copied to clipboard.")
+        except Exception as error:
+            show_status(f"Could not copy report: {error}", True)
 
     page.add(
         ft.Container(
