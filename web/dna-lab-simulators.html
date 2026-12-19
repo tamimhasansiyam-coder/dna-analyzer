@@ -800,7 +800,7 @@
     let refSeq = "ATGGTGCACCTGACTCCTGAGGAGAAG";
     let sampleSeq = "ATGGTGCACCTGACTCCTGTGGAGAAG";
     let editTarget = "sample";
-    let selectedPos = 20; // 0-indexed
+    let selectedPos = 19; // 0-indexed nucleotide position 20
     let lastOp = "sub";
 
     function translate3(seq) {
@@ -887,7 +887,7 @@
       if (p && p.ref) {
         refSeq = p.ref; sampleSeq = p.sample;
         $("refInput").value = refSeq; $("sampleInput").value = sampleSeq;
-        selectedPos = 20; renderAlignment();
+        selectedPos = 19; renderAlignment();
       }
     });
     $("editSampleBtn").addEventListener("click", () => { editTarget = "sample"; $("editSampleBtn").classList.add("active"); $("editRefBtn").classList.remove("active"); renderAlignment(); });
