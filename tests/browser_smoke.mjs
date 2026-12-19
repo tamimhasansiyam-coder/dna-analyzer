@@ -17,6 +17,13 @@ await page.locator("#languageToggle").click();if(await page.locator("html").getA
 await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="dark")throw Error("Dark theme failed");await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="light")throw Error("Light theme failed");
 await page.locator("#dnaLabToggle").click();if(await page.locator("#dnaLabWorkspace").isHidden())throw Error("DNA Lab open failed");
 for(const t of ["helix","mutation","expression"]){await page.locator('[data-lab-tab="'+t+'"]').click();if(await page.locator('[data-lab-panel="'+t+'"]').isHidden())throw Error("Lab tab failed: "+t);}
+// Re-test global language/theme controls after DNA Lab has initialized its canvas module.
+await page.locator("#menuToggle").click();await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));await page.locator("#sideDrawer").waitFor({state:"visible"});await page.waitForTimeout(320);
+await page.locator("#languageToggle").click();if(await page.locator("html").getAttribute("lang")!=="bn")throw Error("Post-Lab Bangla toggle failed");
+await page.locator("#languageToggle").click();if(await page.locator("html").getAttribute("lang")!=="en")throw Error("Post-Lab English toggle failed");
+await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="dark"||!await page.locator("#themeIcon svg").count())throw Error("Post-Lab dark/SVG icon toggle failed");
+await page.locator("#themeToggle").click();if(await page.locator("body").getAttribute("data-theme")!=="light")throw Error("Post-Lab light toggle failed");
+await page.locator("#drawerClose").click();await page.waitForTimeout(320);
 await page.locator("#labBack").click();if(await page.locator("#dnaLabWorkspace").isVisible())throw Error("Analyzer back navigation failed");
 await page.locator("#menuToggle").click();await page.locator("#sideDrawer").waitFor({state:"visible"});await page.waitForTimeout(320);await page.locator("#drawerAnalyzer").click();if(await page.locator("#analyzerInput").isHidden())throw Error("Sequence Analyzer nav failed");
 for(const t of ["helix","mutation","expression"]){
