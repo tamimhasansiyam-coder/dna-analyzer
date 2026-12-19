@@ -79,8 +79,9 @@ function ensureDNALab(){
     dnaLabFrame=$("#dnaLabFrame");
     const initializeEmbeddedLab=()=>{
       if(embeddedLabReady)return;
-      embeddedLabReady=true;
       const doc=dnaLabFrame.contentDocument;
+      if(!doc?.location?.pathname.endsWith("/dna-lab-simulators.html")||doc.readyState!=="complete")return;
+      embeddedLabReady=true;
       for(const [id,language] of [["btnEn","en"],["btnBn","bn"]]){
         doc?.getElementById(id)?.addEventListener("click",()=>{
           if(state.language!==language){state.language=language;setLanguage();}
