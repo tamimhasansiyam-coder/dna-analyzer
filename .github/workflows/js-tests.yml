@@ -1,4 +1,4 @@
-name: JavaScript Engine and Cross-Language Parity Tests (PR #4 parity retry)
+name: DNA Analyzer V3.2 Frontend, Engine and Parity Checks
 
 on:
   push:
