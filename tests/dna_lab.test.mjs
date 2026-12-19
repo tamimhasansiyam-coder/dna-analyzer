@@ -6,11 +6,11 @@ test("HBB sickle-cell preset is a clean Frame +1 Glu-to-Val missense",()=>{
   const r=classifyMutation("ATGGTGCACCTGACTCCTGAGGAGAAG","ATGGTGCACCTGACTCCTGTGGAGAAG");
   assert.equal(r.type,"Missense");
   assert.deepEqual(r.codonChange,{index:7,referenceCodon:"GAG",sampleCodon:"GTG",referenceAA:"Glu",sampleAA:"Val"});
-  assert.equal(r.referenceTranslation.protein,"MVHLTPEK");
+  assert.equal(r.referenceTranslation.protein,"MVHLTPEEK");
   assert.equal(r.sampleTranslation.protein,"MVHLTPVEK");
 });
 test("indels distinguish in-frame length changes from frameshifts",()=>{
-  assert.equal(classifyMutation("ATGAAACCC","ATGCCCGGG").type,"In-frame Indel");
+  assert.equal(classifyMutation("ATGAAACCC","ATGCCC").type,"In-frame Indel");
   assert.equal(classifyMutation("ATGAAACCC","ATGACCC").type,"Frameshift");
 });
 test("translation terminates at the first in-frame STOP",()=>{
