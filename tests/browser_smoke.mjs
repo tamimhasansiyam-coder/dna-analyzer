@@ -93,12 +93,12 @@ try{
 
   await lab.locator('[data-tab="helix"]').click();
   await lab.locator("#hSeqInput").fill("ATGR");
-  await lab.locator(".lab-validation-error").first().waitFor({state:"visible"});
+  await lab.locator(".lab-validation-error:visible").first().waitFor({state:"visible"});
   if((await lab.locator("#hGc").textContent()).trim()!=="—")throw Error("Invalid helix DNA must not show GC metrics");
   await lab.locator("#hSeqInput").fill("ATGCGTACGTAG");
   await lab.locator('[data-tab="mutation"]').click();
   await lab.locator("#refInput").fill("ATGM");
-  await lab.locator(".lab-validation-error").first().waitFor({state:"visible"});
+  await lab.locator(".lab-validation-error:visible").first().waitFor({state:"visible"});
   if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!=="")throw Error("Invalid mutation DNA must clear all analysis output");
   await lab.locator("#mPreset").selectOption("missense");
 
