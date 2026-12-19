@@ -77,6 +77,12 @@ function ensureDNALab(){
   if(!dnaLabFrame){
     dnaLabFrame=$("#dnaLabFrame");
     dnaLabFrame.addEventListener("load",()=>{
+      const doc=dnaLabFrame.contentDocument;
+      for(const [id,language] of [["btnEn","en"],["btnBn","bn"]]){
+        doc?.getElementById(id)?.addEventListener("click",()=>{
+          if(state.language!==language){state.language=language;setLanguage();}
+        });
+      }
       resizeEmbeddedLab();
       syncEmbeddedLabLanguage();
       selectEmbeddedLabTool(pendingLabTool);
