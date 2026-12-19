@@ -94,12 +94,12 @@ try{
   await lab.locator('[data-tab="helix"]').click();
   await lab.locator("#hSeqInput").fill("ATGR");
   await lab.locator(".lab-validation-error:visible").first().waitFor({state:"visible"});
-  if((await lab.locator("#hGc").textContent()).trim()!=="—")throw Error("Invalid helix DNA must not show GC metrics");
+  if((await lab.locator("#hGc").textContent()).trim()!=="—"||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("R")||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("4"))throw Error("Invalid helix DNA must show the invalid base and position and hide GC metrics");
   await lab.locator("#hSeqInput").fill("ATGCGTACGTAG");
   await lab.locator('[data-tab="mutation"]').click();
   await lab.locator("#refInput").fill("ATGM");
   await lab.locator(".lab-validation-error:visible").first().waitFor({state:"visible"});
-  if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!=="")throw Error("Invalid mutation DNA must clear all analysis output");
+  if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!==""||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("M")||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("4"))throw Error("Invalid mutation DNA must report the character and position and clear all output");
   await lab.locator("#mPreset").selectOption("missense");
 
   const removedShortcuts=await page.locator("[data-drawer-tool]").count();
