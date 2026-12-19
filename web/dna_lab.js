@@ -79,21 +79,39 @@ export function createDNALab(options){
     if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);}
     const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h};
   }
+  function roundedRect(ctx,x,y,w,h,r,fill,stroke){
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);
+    else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);}
+    if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function stageBackground(ctx,w,h){
+    const g=ctx.createRadialGradient(w*.48,h*.42,8,w*.5,h*.5,Math.max(w,h)*.76);
+    g.addColorStop(0,"#0F2138");g.addColorStop(1,"#07111F");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  }
   function drawHelix(){
     const canvas=q("#helixCanvas");if(!canvas)return;
     const size=canvasSize(canvas),ctx=size.ctx,w=size.w,h=size.h,dna=normalizeDNA(q("#helixSequence").value),windowSeq=dna.slice(helixOffset,helixOffset+12);
-    ctx.clearRect(0,0,w,h);ctx.fillStyle=theme()==="dark"?"#0b1929":"#edf4f8";ctx.fillRect(0,0,w,h);
-    const cx=w/2,step=Math.min(27,(h-44)/Math.max(1,windowSeq.length)),amp=Math.min(64,w*.22);
-    for(let i=0;i<windowSeq.length;i++){
-      const a=helixPhase+i*twist*Math.PI/180,x1=cx+Math.sin(a)*amp,x2=cx-Math.sin(a)*amp,y=22+i*step;
-      const b=windowSeq[i],c=dnaComplement[b];
-      ctx.strokeStyle="rgba(100,130,155,.62)";ctx.lineWidth=1.3;ctx.setLineDash([2,4]);const bondCount=(b==="A"||b==="T")?2:3;for(let bond=0;bond<bondCount;bond++){const by=y+(bond-(bondCount-1)/2)*4;ctx.beginPath();ctx.moveTo(x1+10,by);ctx.lineTo(x2-10,by);ctx.stroke();}ctx.setLineDash([]);
-      ctx.strokeStyle="#8da2b5";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
-      ctx.fillStyle=copy[b]||"#8493a3";ctx.beginPath();ctx.arc(x1,y,8,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=copy[c]||"#8493a3";ctx.beginPath();ctx.arc(x2,y,8,0,Math.PI*2);ctx.fill();
-      ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText(b,x1,y+3.5);ctx.fillText(c,x2,y+3.5);
+    ctx.clearRect(0,0,w,h);stageBackground(ctx,w,h);
+    const x0=34,x1=w-34,span=Math.max(1,x1-x0),dx=windowSeq.length>1?span/(windowSeq.length-1):0;
+    const cy=h*.5,amp=Math.min(65,h*.27),rad=twist*Math.PI/180;
+    const points=windowSeq.map((b,i)=>{const a=helixPhase+i*rad;return {x:x0+i*dx,top:cy+Math.sin(a)*amp,bottom:cy-Math.sin(a)*amp,depth:Math.cos(a),base:b,comp:dnaComplement[b]};});
+    for(const strand of ["teal","indigo"])for(const depth of ["back","front"])for(let i=0;i<points.length-1;i++){
+      const p=points[i],n=points[i+1],mid=(p.depth+n.depth)*.5,front=(strand==="teal"?mid:-mid)>=0;
+      if((depth==="front")!==front)continue;
+      const y1=strand==="teal"?p.top:p.bottom,y2=strand==="teal"?n.top:n.bottom;
+      ctx.save();ctx.globalAlpha=depth==="front"?.98:.28;ctx.lineWidth=depth==="front"?5:3;
+      ctx.strokeStyle=strand==="teal"?"#20D6B2":"#7776FF";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=depth==="front"?13:2;
+      ctx.beginPath();ctx.moveTo(p.x,y1);ctx.quadraticCurveTo((p.x+n.x)/2,(y1+y2)/2-2,n.x,y2);ctx.stroke();ctx.restore();
     }
-    ctx.font="11px system-ui";ctx.fillStyle=theme()==="dark"?"#c8d6e4":"#526579";ctx.textAlign="left";ctx.fillText("5′",12,18);ctx.fillText("3′",12,h-8);ctx.textAlign="right";ctx.fillText("3′",w-12,18);ctx.fillText("5′",w-12,h-8);
+    points.forEach(p=>{
+      const drawBase=(y,base,front)=>{const fill=copy[base]||"#8192A7";ctx.save();ctx.globalAlpha=front?1:.64;if(front){ctx.shadowColor=fill;ctx.shadowBlur=9;}roundedRect(ctx,p.x-10,y-9,20,18,6,fill,front?"rgba(255,255,255,.65)":"rgba(255,255,255,.16)");ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.font="800 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(base,p.x,y+.3);ctx.restore();};
+      ctx.save();ctx.strokeStyle="rgba(160,190,220,.38)";ctx.lineWidth=1.2;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(p.x,p.top+8);ctx.lineTo(p.x,p.bottom-8);ctx.stroke();ctx.setLineDash([]);
+      const hb=(p.base==="A"||p.base==="T")?2:3;ctx.fillStyle="rgba(190,220,245,.92)";
+      for(let k=0;k<hb;k++){const y=p.top+(p.bottom-p.top)*(k+1)/(hb+1);ctx.beginPath();ctx.arc(p.x,y,1.25,0,Math.PI*2);ctx.fill();}
+      drawBase(p.top,p.base,p.depth>=0);drawBase(p.bottom,p.comp,p.depth<0);ctx.restore();
+    });
+    const badge=(x,y,label)=>{ctx.save();ctx.font="700 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";roundedRect(ctx,x-17,y-10,34,20,8,"rgba(17,39,63,.94)","rgba(93,129,165,.55)");ctx.fillStyle="#D9EAF7";ctx.fillText(label,x,y+.5);ctx.restore();};
+    badge(20,cy-amp-22,"5′");badge(20,cy+amp+22,"3′");badge(w-20,cy-amp-22,"3′");badge(w-20,cy+amp+22,"5′");
     const wm=helixMetrics(windowSeq),fm=helixMetrics(dna);
     q("#helixWindowGC").textContent=wm.gcPercent.toFixed(1)+"%";q("#helixWindowHB").textContent=String(wm.hydrogenBonds);q("#helixWindowLength").textContent=String(wm.length)+" bp";
     q("#helixFullGC").textContent=fm.gcPercent.toFixed(1)+"%";q("#helixFullHB").textContent=String(fm.hydrogenBonds);q("#helixFullLength").textContent=String(fm.length)+" bp";
@@ -101,7 +119,7 @@ export function createDNALab(options){
   }
   function helixTick(now){
     if(!helixPlaying||document.hidden||reduce?.matches||activeTool!=="helix"){helixFrame=0;drawHelix();return;}
-    if(now-helixLast>30){helixPhase=(helixPhase+.018)%(Math.PI*2);drawHelix();helixLast=now;}
+    if(now-helixLast>=16){const dt=Math.min(34,now-(helixLast||now));helixPhase=(helixPhase+dt*.00115)%(Math.PI*2);drawHelix();helixLast=now;}
     helixFrame=requestAnimationFrame(helixTick);
   }
   function startHelix(){
