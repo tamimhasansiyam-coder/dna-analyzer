@@ -33,7 +33,8 @@ function setLanguage(){
   document.documentElement.lang=state.language==="bn"?"bn":"en";
   document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n; if(words[state.language][key]) el.textContent=t(key);});
   const languageToggle=$("#languageToggle");if(languageToggle){languageToggle.dataset.current=state.language;languageToggle.setAttribute("aria-label",state.language==="bn"?"Switch language to English":"Switch language to বাংলা");languageToggle.querySelectorAll("[data-lang-option]").forEach(option=>option.classList.toggle("active",option.dataset.langOption===state.language));}
-  if(state.analysis) renderAll();\n  updateSequenceModeUI();
+  if(state.analysis) renderAll();
+  updateSequenceModeUI();
   syncEmbeddedLabLanguage();
 }
 function setTheme(theme){
