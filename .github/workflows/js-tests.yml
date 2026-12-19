@@ -25,6 +25,12 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Check frontend JavaScript syntax
+        run: npm run check:frontend
+      - name: Build static Web output
+        run: npm run build:web
+      - name: Verify static Web output
+        run: node scripts/verify_web_build.mjs
       - name: Run JavaScript unit tests
         run: npm run test:js
       - name: Run Python reference tests
