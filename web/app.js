@@ -1,4 +1,4 @@
-import { analyzeDNA, generateSummary, AA3, ENZYMES } from "../dna_engine.js";
+import { analyzeDNA, generateSummary, AA3, ENZYMES } from "./dna_engine.js";
 import { animateValue, observeTabIndicator, copyText } from "./ui_animations.js";
 
 const $ = selector => document.querySelector(selector);
@@ -110,7 +110,7 @@ function renderGel(a){
   $("#digestStats").innerHTML=[["Fragments",fragments.length],["Cut sites",cuts],["Total bp",a.length]].map(([k,v])=>`<span class="digest-chip">${k}: <strong>${v}</strong></span>`).join("");
   if(!fragments.length){$("#gelStage").innerHTML='<p class="empty-state">No fragment data.</p>';$("#fragmentList").innerHTML="";return;}
   const max=Math.max(...fragments),min=Math.min(...fragments),W=540,H=230,laneX=235,laneW=70,top=18,bottom=H-24;
-  const bands=fragments.map((size,i)=>{const y=top+(Math.log(max/size)/Math.log(max/min||1))* (bottom-top);return `<rect class="gel-band" x="${laneX+9}" y="${y}" width="${laneW-18}" height="${Math.max(2,Math.min(7,2+size/max*5))}" rx="2"/><text class="gel-label" x="${laneX-12}" y="${y+4}" text-anchor="end">${size} bp</text>`;}).join("");
+  const bands=fragments.map((size,i)=>{const spread=Math.log(max/min);const y=top+(spread===0?(i/Math.max(1,fragments.length-1)):(Math.log(max/size)/spread))* (bottom-top);return `<rect class="gel-band" x="${laneX+9}" y="${y}" width="${laneW-18}" height="${Math.max(2,Math.min(7,2+size/max*5))}" rx="2"/><text class="gel-label" x="${laneX-12}" y="${y+4}" text-anchor="end">${size} bp</text>`;}).join("");
   $("#gelStage").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schematic virtual gel lane"><text class="gel-label" x="${laneX+laneW/2}" y="12" text-anchor="middle">${escapeHTML(enzyme)}</text><rect class="gel-lane" x="${laneX}" y="${top}" width="${laneW}" height="${bottom-top}" rx="7"/>${bands}</svg>`;
   $("#fragmentList").innerHTML=fragments.map((size,i)=>`<span class="fragment-chip">Fragment ${i+1}: <strong>${size} bp</strong></span>`).join("");
 }
