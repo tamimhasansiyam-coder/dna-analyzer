@@ -2,29 +2,36 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve("dist");
-const html = await readFile(path.join(root, "index.html"), "utf8");
-const app = await readFile(path.join(root, "app.js"), "utf8");
-const checks = [
-  ["index.html", path.join(root, "index.html")],
-  ["theme.css", path.join(root, "theme.css")],
-  ["animations.css", path.join(root, "animations.css")],
-  ["app.js", path.join(root, "app.js")],
-  ["ui_animations.js", path.join(root, "ui_animations.js")],
-  ["dna_engine.js", path.join(root, "dna_engine.js")]
+const read = relative => readFile(path.join(root, relative), "utf8");
+const html = await read("index.html");
+const app = await read("app.js");
+const sw = await read("sw.js");
+const manifest = JSON.parse(await read("manifest.json"));
+
+const requiredFiles = ["index.html","theme.css","animations.css","app.js","ui_animations.js","dna_engine.js","manifest.json","sw.js","assets/logo.svg","assets/pwa-192.svg","assets/pwa-512.svg","assets/pwa-maskable-512.svg"];
+for (const relative of requiredFiles) { await access(path.join(root, relative)); console.log("OK", relative); }
+
+if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
+if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
+if (!app.includes('new URL("./sw.js", import.meta.url)') || !app.includes("window.isSecureContext")) throw new Error("Service worker registration is missing relative URL or secure-context guard.");
+
+const expected = {name:"DNA Analyzer",short_name:"DNA Analyzer",theme_color:"#0A1526",background_color:"#0A1526",display:"standalone",start_url:"./",scope:"./"};
+for (const [key,value] of Object.entries(expected)) if (manifest[key] !== value) throw new Error("manifest.json expected " + key + "=" + JSON.stringify(value));
+
+const iconSpecs = [
+  {src:"./assets/pwa-192.svg",sizes:"192x192",purpose:"any",width:192},
+  {src:"./assets/pwa-512.svg",sizes:"512x512",purpose:"any",width:512},
+  {src:"./assets/pwa-maskable-512.svg",sizes:"512x512",purpose:"maskable",width:512}
 ];
-for (const [label, file] of checks) {
-  await access(file);
-  console.log("OK", label);
+for (const spec of iconSpecs) {
+  const entry = manifest.icons.find(icon => icon.src === spec.src && icon.sizes === spec.sizes && icon.purpose === spec.purpose && icon.type === "image/svg+xml");
+  if (!entry) throw new Error("Missing PWA manifest icon declaration: " + spec.src);
+  const svg = await read(spec.src.slice(2));
+  if (!svg.includes('width="' + spec.width + '" height="' + spec.width + '" '.trim()) || !svg.includes('viewBox="0 0 512 512"')) throw new Error("PWA icon dimensions/viewBox mismatch: " + spec.src);
 }
-for (const match of html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)) {
-  const target = match[1];
-  if (target.endsWith(".css") || target.endsWith(".js")) await access(path.join(root, target));
-}
-for (const match of app.matchAll(/from\s+["']\.\/([^"']+)["']/g)) {
-  await access(path.join(root, match[1]));
-  console.log("OK app import", match[1]);
-}
-if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) {
-  throw new Error("Frontend is not wired to the DNA engine and summary generator.");
-}
-console.log("Static output verification: PASS");
+const maskable = await read("assets/pwa-maskable-512.svg");
+if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new Error("Maskable icon must use full-bleed background and inset safe-zone artwork.");
+
+if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing precache, relative-scope handling, or old-cache cleanup.");
+if (/https?:\\/\\//.test(sw)) throw new Error("Service worker shell must not depend on external CDN URLs.");
+console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
