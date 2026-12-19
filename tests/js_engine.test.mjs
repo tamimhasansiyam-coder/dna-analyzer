@@ -45,6 +45,12 @@ test("invalid input is never sanitized or partially analyzed", () => {
   assert.equal(rna.protein, "MA");
   assert.deepEqual(rna.restrictionSites, []);
 });
+test("explicit IUPAC opt-in remains consistent through full analysis", () => {
+  const analysis = analyzeDNA("ATGGCNTAA", { allowIupac:true });
+  assert.equal(analysis.ambiguousCount, 1);
+  assert.ok(analysis.orfs.some(orf => orf.protein === "MA"));
+});
+
 test("IUPAC complement and reverse complement", () => {
   assert.equal(complement("ARYN"), "TYRN");
   assert.equal(reverseComplement("ARYN"), "NRYT");
