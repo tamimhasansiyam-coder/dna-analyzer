@@ -97,3 +97,9 @@
 .gel-ladder-label,.gel-lane-title,.gel-label{font-size:14px!important;font-weight:800}
 @media(max-width:760px){.gel-ladder-label,.gel-lane-title,.gel-label{font-size:20px!important}}
 @media print{.print-report .gel-lane-title,.print-report .gel-ladder-label,.print-report .gel-label{font-size:14px!important}}
+
+/* Production input: explicit FASTA upload, no sample/demo shortcuts. */
+.upload-button{border:1px solid rgba(0,184,206,.45);border-radius:11px;background:rgba(0,184,206,.10);color:var(--teal);padding:8px 13px;font:inherit;font-size:12px;font-weight:800;white-space:nowrap}
+.upload-button:hover{background:rgba(0,184,206,.17)}
+.results-empty{padding:10px 16px;margin-top:0;box-shadow:none;background:var(--surface-2)}
+.results-empty .empty-state{padding:20px 10px;margin:0;font-size:13px}
