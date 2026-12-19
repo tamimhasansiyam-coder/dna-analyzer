@@ -11,7 +11,9 @@ python -m unittest discover -s tests -p "test_dna_core.py" -v
 python tests/test_cross_language_parity.py
 ```
 
-The build copies the complete `web/` tree and repository-root `dna_engine.js` into `dist/`. Deploy or serve `dist/` as the static site root.
+`npm run build:web` removes the previous `dist/` completely, recreates it, copies the complete `web/` static tree (HTML, CSS, JavaScript, manifest, service worker, approved logo and PWA icons), and copies the parity-tested repository-root `dna_engine.js` into the output root. The result is a clean, self-contained static site. Cloudflare Pages must publish `dist/`, not the repository root.
+
+All browser asset references use relative `./` paths. The service worker resolves its app-shell URLs and registration scope from its own deployed location, so the same output works at the Pages project root and on Cloudflare preview deployment URLs without a base-path rewrite.
 
 ## Step 4 — PWA and offline support
 
@@ -21,21 +23,30 @@ The build copies the complete `web/` tree and repository-root `dna_engine.js` in
 - `web/app.js` registers the worker only in a secure context and resolves its script and scope relative to the app module. Browsers without Service Worker support continue to run the online app normally.
 - The first successful HTTPS visit is required to install the worker and populate its cache. After that, the cached app shell can open offline. Browser storage can still be cleared or evicted.
 
-### GitHub Pages live preview
+## Cloudflare Pages — GitHub-connected deployment
 
-A dedicated workflow builds and deploys only `feature/dna-v3-engine-summary` to GitHub Pages. One-time repository setting:
+A Cloudflare Pages project named `dna-analyzer` has been created and connected to the GitHub repository `tamimhasansiyam-coder/dna-analyzer`.
 
-1. Open repository **Settings → Pages**.
-2. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. Open **Actions** and allow the workflow to complete after a push to `feature/dna-v3-engine-summary`.
+Verified Pages project settings:
+- Production branch: `main` (unchanged; the PR branch is not promoted to production).
+- Preview branch allowlist: `feature/dna-v3-engine-summary`.
+- Root directory: repository root.
+- Build command: `npm run build:web`.
+- Build output directory: `dist`.
+- Build caching: enabled.
+- GitHub push integration: enabled; Cloudflare Pages handles the build and deployment directly.
 
-Expected preview URL: `https://tamimhasansiyam-coder.github.io/dna-analyzer/`.
+Expected project URL: `https://dna-analyzer-8gz.pages.dev`.
 
-If GitHub Pages is unavailable, deploy the contents of `dist/` as the static publish directory on Netlify or Vercel. Publish `dist/`, not the repository root.
+The feature branch is configured for a Cloudflare Pages preview deployment. Its branch preview URL will be shown in the Cloudflare Pages project after the first successful preview deployment. Future pushes to the allowlisted feature branch trigger a new preview build automatically. Do not use GitHub Pages, Netlify, Vercel, or a separate GitHub Actions deployment workflow for hosting this app.
+
+### Cloudflare Pages dashboard
+
+Open **Workers & Pages → dna-analyzer → Deployments** to inspect the production and preview deployments. Build settings are under **Settings → Builds & deployments**. Keep the production branch set to `main`; the feature branch is preview-only while PR #4 remains Draft.
 
 ### Android Chrome offline check
 
-1. Open the HTTPS preview URL in Chrome and wait for the page to finish loading.
+1. Open the Cloudflare HTTPS preview URL in Chrome and wait for the page to finish loading.
 2. Reload once while online so the service worker can activate and precache the app shell.
 3. From Chrome's menu, choose **Install app** or **Add to Home screen** if offered.
 4. Enable airplane mode and reopen the installed app or preview URL. The cached app shell should load; remote navigation is not part of this app.
@@ -52,7 +63,7 @@ If GitHub Pages is unavailable, deploy the contents of `dist/` as the static pub
 - The earlier user-supplied complete `theme.css`, `animations.css`, and `ui_animations.js` source text was not recoverable in the implementation context. Current files are fresh implementations matching the described requirements, not byte-for-byte copies.
 - The virtual gel is a schematic, not an experimental electrophoresis prediction. It does not model methylation, star activity, buffer conditions, or partial digestion.
 - Tm remains approximate. This is an educational tool, not a clinically validated diagnostic system.
-- CI validates syntax, static build, manifest/icon declarations, service-worker shell and scientific regression/parity. It does not replace visual browser QA or real Android runtime verification.
+- CI validates syntax, clean static build, manifest/icon declarations, service-worker shell and scientific regression/parity. It does not replace visual browser QA or real Android runtime verification.
 
 ## Scope protection
 
