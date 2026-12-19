@@ -8,6 +8,7 @@ test("HBB sickle-cell preset is a clean Frame +1 Glu-to-Val missense",()=>{
   assert.deepEqual(r.codonChange,{index:7,referenceCodon:"GAG",sampleCodon:"GTG",referenceAA:"Glu",sampleAA:"Val"});
   assert.equal(r.referenceTranslation.protein,"MVHLTPEEK");
   assert.equal(r.sampleTranslation.protein,"MVHLTPVEK");
+  assert.equal(r.aaDifferences,1);
 });
 test("indels distinguish in-frame length changes from frameshifts",()=>{
   assert.equal(classifyMutation("ATGAAACCC","ATGCCC").type,"In-frame Indel");
