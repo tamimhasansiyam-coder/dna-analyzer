@@ -1,5 +1,5 @@
 import { analyzeDNA, generateSummary, AA3, ENZYMES } from "./dna_engine.js";
-import { animateValue, observeTabIndicator, copyText } from "./ui_animations.js";
+import { animateValue, observeTabIndicator, copyText, scheduleElement } from "./ui_animations.js";
 
 const $ = selector => document.querySelector(selector);
 const state = { analysis:null, language:"en", proteinFormat:"one", activeORF:null, selectedEnzyme:ENZYMES[0]?.name || "" };
@@ -122,7 +122,7 @@ function renderAll(){
 }
 function runAnalysis(){
   const raw=$("#sequenceInput").value;
-  if(!raw.trim()){setStatus(t("empty"),"error");$("#sequenceInput").classList.add("shake");setTimeout(()=>$("#sequenceInput").classList.remove("shake"),350);return;}
+  if(!raw.trim()){setStatus(t("empty"),"error");const input=$("#sequenceInput");input.classList.add("shake");scheduleElement(input,()=>input.classList.remove("shake"),350);return;}
   const button=$("#analyzeButton");button.disabled=true;button.classList.add("laser-scan");
   try{
     state.analysis=analyzeDNA(raw,{sixFrame:true,minOrfLength:0,coordinateStyle:"strand",sortBy:"genomic"});
@@ -139,7 +139,7 @@ function init(){
   $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});
   $("#oneLetter").addEventListener("click",()=>{state.proteinFormat="one";if(state.analysis)renderProtein(state.analysis);});
   $("#threeLetter").addEventListener("click",()=>{state.proteinFormat="three";if(state.analysis)renderProtein(state.analysis);});
-  $("#copySummary").addEventListener("click",async()=>{const summary=state.analysis&&generateSummary(state.analysis,{language:state.language});const ok=await copyText(summary?.text,{onSuccess:()=>setStatus(t("copySuccess"),"success"),onError:()=>setStatus(t("copyError"),"error")});if(ok)$("#copySummary").classList.add("splash-pop");});
+  $("#copySummary").addEventListener("click",async()=>{const summary=state.analysis&&generateSummary(state.analysis,{language:state.language});const ok=await copyText(summary?.text,{onSuccess:()=>setStatus(t("copySuccess"),"success"),onError:()=>setStatus(t("copyError"),"error")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
   $("#enzymeSelect").innerHTML=ENZYMES.map(e=>`<option value="${e.name}">${e.name} · ${e.motif}</option>`).join("");
   $("#enzymeSelect").addEventListener("change",()=>state.analysis&&renderGel(state.analysis));
   disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
