@@ -94,7 +94,7 @@ export function createDNALab(options){
     ctx.clearRect(0,0,w,h);stageBackground(ctx,w,h);
     const x0=34,x1=w-34,span=Math.max(1,x1-x0),dx=windowSeq.length>1?span/(windowSeq.length-1):0;
     const cy=h*.5,amp=Math.min(65,h*.27),rad=twist*Math.PI/180;
-    const points=windowSeq.map((b,i)=>{const a=helixPhase+i*rad;return {x:x0+i*dx,top:cy+Math.sin(a)*amp,bottom:cy-Math.sin(a)*amp,depth:Math.cos(a),base:b,comp:dnaComplement[b]};});
+    const points=[...windowSeq].map((b,i)=>{const a=helixPhase+i*rad;return {x:x0+i*dx,top:cy+Math.sin(a)*amp,bottom:cy-Math.sin(a)*amp,depth:Math.cos(a),base:b,comp:dnaComplement[b]};});
     for(const strand of ["teal","indigo"])for(const depth of ["back","front"])for(let i=0;i<points.length-1;i++){
       const p=points[i],n=points[i+1],mid=(p.depth+n.depth)*.5,front=(strand==="teal"?mid:-mid)>=0;
       if((depth==="front")!==front)continue;

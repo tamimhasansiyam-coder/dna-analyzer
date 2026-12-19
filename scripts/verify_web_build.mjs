@@ -79,6 +79,7 @@ const visualChecks = [
   ["Deep Navy slide-out drawer", html.includes('id="sideDrawer"') && html.includes('id="drawerBackdrop"') && css.includes("body.drawer-open .side-drawer") && css.includes(".drawer-backdrop")],
   ["drawer language, theme and version controls", html.includes('id="languageToggle"') && html.includes('id="themeToggle"') && html.includes("data-drawer-tool=\"expression\"") && html.includes("V3.2")],
   ["runtime controls bind before lazy DNA Lab initialization", app.includes('$("#languageToggle").addEventListener("click"') && app.includes('$("#themeToggle").addEventListener("click"') && app.includes("function ensureDNALab()") && app.includes("window.__dnaAnalyzerReady=true")],
+  ["helix sequence uses iterable array mapping", lab.includes("const points=[...windowSeq].map(") && !lab.includes("const points=windowSeq.map(")],
   ["dark radial canvas", labCss.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)") && lab.includes("#0F2138")],
   ["single horizontal alignment scroller", labCss.includes(".lab-align-scroll{") && labCss.includes("overflow-x:auto") && lab.includes("lab-align-scroll")],
   ["codon amino-acid pills", labCss.includes(".lab-aa-pill.changed") && lab.includes("lab-aa-pill")],
