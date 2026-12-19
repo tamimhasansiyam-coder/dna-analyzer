@@ -42,7 +42,7 @@ if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("in
 if (!app.includes("createDNALab") || !app.includes("dnaLab?.setLanguage")) throw new Error("DNA Lab must use the shared app language controller.");
 if (!html.includes('id="dnaLabWorkspace"') || !html.includes('id="dnaLabToggle"')) throw new Error("DNA Lab workspace navigation is missing.");
 if (!html.includes('src="./dna-lab-simulators"') || html.includes('src="./dna-lab-simulators.html"')) throw new Error("DNA Lab iframe must use Cloudflare Pages canonical extensionless URL.");
-if (!app.includes('/\\/dna-lab-simulators(?:\\.html)?\\/?$/')) throw new Error("Embedded DNA Lab readiness must accept Cloudflare canonical and legacy paths.");
+if (!app.includes(String.raw`/\/dna-lab-simulators(?:\.html)?\/?$/`)) throw new Error("Embedded DNA Lab readiness must accept Cloudflare canonical and legacy paths.");
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
 const frontendSource = app + html;
 for (const token of ["sixFrameToggle","sixFrame:state.sixFrame","downloadLabReport","printReport","gc-tooltip-pill","map-axis-labels","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames","seq-box","Analyze Sequence","tab-btn-overview","fastaUploadButton","fastaFileInput","Paste DNA sequence or FASTA (>header)..."]) if (!frontendSource.includes(token)) throw new Error("Frontend regression: missing " + token);
