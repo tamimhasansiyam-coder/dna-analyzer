@@ -144,7 +144,7 @@ export function createDNALab(options){
     if(stage===0){
       const x0=24,x1=split-17,geneW=x1-x0,geneY=h*.43,amp=10,total=PRE_MRNA.length;
       const e1=x0+geneW*EXON1.length/total,e2=x0+geneW*(EXON1.length+INTRON.length)/total;
-      drawBracket(x0,e1,h*.25,text("exon1"),"#12B981");drawBracket(e1,e2,h*.25,text("intron"),"#F59E0B");drawBracket(e2,x1,h*.25,text("exon2"),"#60A5FA");
+      drawBracket(x0,e1,h*.25,text("exon1"),"#12B981");drawBracket(e1,e2,h*.25,text("intron"),"#F59E0B");drawBracket(e2,x1-12,h*.25,text("exon2"),"#60A5FA");
       const genePhase=p*2.2;
       ctx.save();ctx.lineWidth=3;ctx.shadowBlur=7;
       for(let strand=0;strand<2;strand++){
@@ -168,10 +168,10 @@ export function createDNALab(options){
       ctx.save();ctx.strokeStyle="#F59E0B";ctx.lineWidth=3;ctx.shadowColor="#F59E0B";ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(xA,y);ctx.quadraticCurveTo((xA+xB)/2,y-72*p,xB,y);ctx.stroke();ctx.restore();
       [xA,join].forEach((x,i)=>{glow(x,y,29,"rgba(94,234,212,.16)");ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.strokeStyle="#5EEAD4";ctx.lineWidth=4;ctx.stroke();ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.strokeStyle="rgba(196,255,243,.75)";ctx.lineWidth=1.5;ctx.stroke();label(i===0?"5′":"3′",x,y-25,"#B8FFF0","center",8);});
       label(text("exon1"),x0+e1w/2,y+30,"#5EEAD4");label(text("intron"),(xA+xB)/2,y-83*p-8,"#FDBA74");label(text("exon2"),join+e2w/2,y+30,"#93C5FD");
-      const cellW=Math.min(12,(w-44)/total),seqW=cellW*total,seqX=(w-seqW)/2,seqY=h*.69;
+      const cellW=Math.min(12,(w-44)/total),seqW=cellW*total,seqX=(w-seqW)/2,seqY=h*.62;
       for(let i=0;i<total;i++){const b=PRE_MRNA[i];rnaBase(b,seqX+(i+.5)*cellW,seqY,cellW-1);}
-      label(text("premRNA")+" · 21 nt",w*.5,h*.78,"#D7E7F4");
-      if(p>.55){const mw=Math.min(13,(w-44)/MATURE_MRNA.length),sx=(w-mw*MATURE_MRNA.length)/2,sy=h*.85;for(let i=0;i<MATURE_MRNA.length;i++)rnaBase(MATURE_MRNA[i],sx+(i+.5)*mw,sy,mw-1);label(text("mature")+" · 15 nt",w*.5,h*.92,"#86E9D3");}
+      label(text("premRNA"),w*.5,h*.70,"#D7E7F4");
+      if(p>.55){const mw=Math.min(13,(w-44)/MATURE_MRNA.length),sx=(w-mw*MATURE_MRNA.length)/2,sy=h*.75;for(let i=0;i<MATURE_MRNA.length;i++)rnaBase(MATURE_MRNA[i],sx+(i+.5)*mw,sy,mw-1);label(text("mature")+" · 15 nt",w*.5,h*.83,"#86E9D3");}
       label(text("splicing"),w*.5,h-12);
     }else{
       const x0=split+10,x1=w-14,trackW=x1-x0,cellW=trackW/MATURE_MRNA.length,y=h*.48;
@@ -183,7 +183,7 @@ export function createDNALab(options){
       const activeCodon=Math.min(4,Math.floor(p*5)),ribX=x0+(activeCodon*3+1.5)*cellW;
       glow(ribX,y,42,"rgba(236,72,153,.25)");ctx.save();ctx.strokeStyle="#EC4899";ctx.lineWidth=5;ctx.shadowColor="#EC4899";ctx.shadowBlur=13;ctx.beginPath();ctx.ellipse(ribX,y,Math.max(22,cellW*2.2),29,0,Math.PI,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(ribX,y+5,Math.max(22,cellW*2.2),24,0,0,Math.PI);ctx.stroke();ctx.restore();
       label(text("ribosome"),ribX,y-38,"#F5B8EF","center",9);
-      const aaNames=model.aminoAcids,aaColors=["#34D399","#60A5FA","#FBBF24","#A78BFA"],made=Math.min(aaNames.length,Math.floor(p*5)),chainX=split+20,chainY=h*.76;
+      const aaNames=model.aminoAcids,aaColors=["#34D399","#60A5FA","#FBBF24","#A78BFA"],made=Math.min(aaNames.length,Math.floor(p*5)),chainWidth=Math.max(0,made-1)*22,chainX=Math.max(split+18,Math.min(ribX-chainWidth/2,x1-chainWidth)),chainY=y-68;
       ctx.save();ctx.strokeStyle="rgba(226,190,255,.78)";ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<made;i++){const x=chainX+i*22,y0=chainY-Math.sin(i*.8)*9;if(i===0)ctx.moveTo(x,y0);else ctx.lineTo(x,y0);}ctx.stroke();ctx.restore();
       for(let i=0;i<made;i++){const x=chainX+i*22,y0=chainY-Math.sin(i*.8)*9;glow(x,y0,16,"rgba(236,72,153,.2)");ctx.beginPath();ctx.arc(x,y0,9,0,Math.PI*2);ctx.fillStyle=aaColors[i%aaColors.length];ctx.fill();ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=1.5;ctx.stroke();label(aaNames[i],x,y0+20,"#EADCFB","center",7);}
       if(p>=.82)label("STOP · UAG",x1-4,h*.82,"#FDBA74","right",9);
