@@ -210,9 +210,10 @@ export function findORFs(sequence, {
   sixFrame = true,
   minLength = 0,
   coordinateStyle = "strand",
-  sortBy = "genomic"
+  sortBy = "genomic",
+  allowIupac = false
 } = {}) {
-  const clean = validateSequence(sequence);
+  const clean = validateSequence(sequence, { allowIupac });
   if (!["strand", "genomic"].includes(coordinateStyle)) {
     throw new Error('coordinateStyle must be "strand" or "genomic".');
   }
@@ -321,7 +322,7 @@ export function analyzeDNA(raw, {
   const composition = expectedBaseComposition(sequence);
   const tm = calculateTm(sequence);
   const orfs = findORFs(dnaSequence, {
-    sixFrame, minLength:minOrfLength, coordinateStyle, sortBy
+    sixFrame, minLength:minOrfLength, coordinateStyle, sortBy, allowIupac
   });
   const protein = translateDNA(dnaSequence);
   const proteinMW = calculateProteinMW(protein);
