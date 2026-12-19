@@ -821,7 +821,7 @@
     });
     $("hPreset").addEventListener("change", (e) => {
       if (e.target.value === "__custom__") return;
-      hSeq = e.target.value; $("hSeqInput").value = hSeq; updateHelixMetrics(); drawHelix();
+      hSeq = e.target.value; $("hSeqInput").value = hSeq; setLabFieldError($("hSeqInput"), ""); updateHelixMetrics(); drawHelix();
     });
     $("hTwist").addEventListener("input", (e) => {
       hTwist = Number(e.target.value); $("hTwistVal").textContent = `${hTwist.toFixed(1)}°`; drawHelix();
