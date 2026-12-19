@@ -72,8 +72,8 @@ def main():
             py_norm = [{
                 "strand": o.strand,
                 "frame": f"{'+' if o.strand == '+' else '-'}{o.frame + 1}",
-                "start": o.start, "end": o.end, "protein": o.protein,
-                "nt_len": o.end - o.start + 1, "aa_len": len(o.protein)
+                "start": min(o.start, o.end), "end": max(o.start, o.end), "protein": o.protein,
+                "nt_len": abs(o.end - o.start) + 1, "aa_len": len(o.protein)
             } for o in py_orfs]
             assert actual["orfs_genomic"] == py_norm, (
                 f"{sequence_id}: genomic ORFs differ\nPython={py_norm}\nJS={actual['orfs_genomic']}"
@@ -81,9 +81,8 @@ def main():
             strand_norm = [{
                 "strand": o.strand,
                 "frame": f"{'+' if o.strand == '+' else '-'}{o.frame + 1}",
-                "start": o.end if o.strand == "-" else o.start,
-                "end": o.start if o.strand == "-" else o.end,
-                "genomic_start": o.start, "genomic_end": o.end,
+                "start": o.start, "end": o.end,
+                "genomic_start": min(o.start, o.end), "genomic_end": max(o.start, o.end),
                 "protein": o.protein
             } for o in py_orfs]
             assert actual["orfs_strand"] == strand_norm, (
