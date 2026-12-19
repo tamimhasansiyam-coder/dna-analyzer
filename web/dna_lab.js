@@ -111,28 +111,66 @@ export function createDNALab(options){
   }
   function drawExpression(){
     const canvas=q("#expressionCanvas");if(!canvas)return;
-    const z=canvasSize(canvas),ctx=z.ctx,w=z.w,h=z.h;ctx.clearRect(0,0,w,h);
-    ctx.fillStyle=theme()==="dark"?"#0b1929":"#edf4f8";ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle="#7b8fa3";ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(w*.28,h*.48,Math.min(72,h*.31),0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle=theme()==="dark"?"#c8d6e4":"#526579";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText(text("nucleus"),w*.28,h*.15);ctx.fillText(text("cytoplasm"),w*.76,h*.15);
-    ctx.strokeStyle="#12B981";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w*.13,h*.42);ctx.lineTo(w*.43,h*.42);ctx.stroke();
-    ctx.strokeStyle="#2F81F7";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w*.13,h*.53);ctx.lineTo(w*.43,h*.53);ctx.stroke();
-    const stage=expressionStage;
+    const z=canvasSize(canvas),ctx=z.ctx,w=z.w,h=z.h,stage=expressionStage,p=expressionProgress;
+    ctx.clearRect(0,0,w,h);stageBackground(ctx,w,h);
+    const split=w*.59;
+    ctx.save();ctx.fillStyle="rgba(19,48,75,.28)";ctx.fillRect(0,0,split,h);
+    const membrane=ctx.createLinearGradient(split-7,0,split+7,0);membrane.addColorStop(0,"rgba(71,119,158,.08)");membrane.addColorStop(.5,"rgba(126,174,211,.38)");membrane.addColorStop(1,"rgba(71,119,158,.08)");
+    ctx.fillStyle=membrane;ctx.fillRect(split-7,0,14,h);
+    for(let y=22;y<h-10;y+=31){ctx.beginPath();ctx.ellipse(split,y,7,4,0,0,Math.PI*2);ctx.fillStyle="#1B3854";ctx.fill();ctx.strokeStyle="rgba(115,166,203,.55)";ctx.lineWidth=1;ctx.stroke();}
+    ctx.fillStyle="#9CB9D1";ctx.font="700 10px system-ui";ctx.textAlign="left";ctx.fillText(text("nucleus"),16,18);ctx.textAlign="right";ctx.fillText(text("cytoplasm"),w-14,18);ctx.restore();
+    const glow=(x,y,r,color)=>{const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
+    const label=(value,x,y,color="#D8E8F6",align="center",size=9)=>{ctx.fillStyle=color;ctx.font="700 "+size+"px system-ui";ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);};
+    const rnaBase=(b,x,y,wid=9)=>{roundedRect(ctx,x-wid/2,y-8,wid,16,3,copy[b==="U"?"T":b]||"#12B981","rgba(255,255,255,.22)");label(b,x,y,"#fff","center",7);};
+    const drawBracket=(x1,x2,y,name,color)=>{ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1,y+7);ctx.lineTo(x1,y);ctx.lineTo(x2,y);ctx.lineTo(x2,y+7);ctx.stroke();label(name,(x1+x2)/2,y-8,color,"center",8);};
     if(stage===0){
-      const x=w*(.16+.24*expressionProgress);ctx.fillStyle="#F97316";ctx.beginPath();ctx.arc(x,h*.47,13,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="9px system-ui";ctx.fillText("RNAP",x,h*.475);
-      ctx.strokeStyle="#EC4899";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w*.42,h*.52);ctx.quadraticCurveTo(w*.52,h*.66,w*.62,h*.56);ctx.stroke();
-      ctx.fillStyle="#526579";ctx.fillText(text("premRNA"),w*.62,h*.65);
+      const x0=24,x1=split-17,geneW=x1-x0,geneY=h*.43,amp=10,total=PRE_MRNA.length;
+      const e1=x0+geneW*EXON1.length/total,e2=x0+geneW*(EXON1.length+INTRON.length)/total;
+      drawBracket(x0,e1,h*.25,text("exon1"),"#12B981");drawBracket(e1,e2,h*.25,text("intron"),"#F59E0B");drawBracket(e2,x1,h*.25,text("exon2"),"#60A5FA");
+      const genePhase=p*2.2;
+      ctx.save();ctx.lineWidth=3;ctx.shadowBlur=7;
+      for(let strand=0;strand<2;strand++){
+        ctx.beginPath();for(let s=0;s<=120;s++){const t=s/120,x=x0+t*geneW,y=geneY+(strand===0?1:-1)*Math.sin(t*Math.PI*5+genePhase)*amp;if(s===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+        ctx.strokeStyle=strand===0?"#18D6B1":"#7776FF";ctx.shadowColor=ctx.strokeStyle;ctx.globalAlpha=strand===0?.95:.7;ctx.stroke();
+      }ctx.restore();
+      const px=x0+geneW*p,by=geneY;
+      glow(px,by,38,"rgba(18,185,129,.22)");ctx.save();ctx.strokeStyle="rgba(69,240,182,.85)";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(px,by,25,34,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+      glow(px,by-20,24,"rgba(18,185,129,.4)");ctx.fillStyle="#12B981";ctx.beginPath();ctx.arc(px,by-20,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#B8FFE5";ctx.lineWidth=2;ctx.stroke();label("RNA",px,by-20,"#05251E","center",8);
+      const count=Math.max(1,Math.floor(total*p)),tailStart=Math.min(px+20,x1-4),tailEnd=w-18;
+      ctx.save();ctx.strokeStyle="#EC4899";ctx.lineWidth=3;ctx.shadowColor="#EC4899";ctx.shadowBlur=9;ctx.beginPath();ctx.moveTo(tailStart,by+34);ctx.bezierCurveTo(tailStart+22,by+76,tailEnd-26,h*.72,tailEnd,h*.68);ctx.stroke();ctx.restore();
+      for(let i=0;i<count;i++){const t=count<=1?0:i/(total-1),x=tailStart+(tailEnd-tailStart)*t,y=by+38+(h*.68-by-38)*t;rnaBase(PRE_MRNA[i],x,y,Math.min(9,(tailEnd-tailStart)/total));}
+      label(text("premRNA"),w*.78,h*.79,"#F6B8D7","center",9);label("21 nt",w*.78,h*.85,"#9CB9D1","center",8);label(text("transcription"),w*.5,h-12);
     }else if(stage===1){
-      ctx.fillStyle="#EC4899";ctx.fillRect(w*.48,h*.42,w*.22,8);ctx.fillStyle="#F97316";ctx.fillRect(w*.48,h*.55,w*.06,8);
-      ctx.fillStyle="#526579";ctx.fillText(text("intronExcised"),w*.61,h*.7);
+      const x0=22,x1=w-22,trackW=x1-x0,y=h*.43,total=PRE_MRNA.length;
+      const e1w=trackW*EXON1.length/total,iw=trackW*INTRON.length/total,e2w=trackW*EXON2.length/total;
+      const xA=x0+e1w,xB=xA+iw,join=xA+(xB-xA)*(1-p);
+      ctx.lineWidth=5;ctx.lineCap="round";ctx.strokeStyle="#12B981";ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(xA,y);ctx.stroke();
+      if(p<.98){ctx.strokeStyle="#F59E0B";ctx.beginPath();ctx.moveTo(xA,y);ctx.lineTo(xB,y);ctx.stroke();}
+      ctx.strokeStyle="#60A5FA";ctx.beginPath();ctx.moveTo(join,y);ctx.lineTo(x1,y);ctx.stroke();
+      ctx.save();ctx.strokeStyle="#F59E0B";ctx.lineWidth=3;ctx.shadowColor="#F59E0B";ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(xA,y);ctx.quadraticCurveTo((xA+xB)/2,y-72*p,xB,y);ctx.stroke();ctx.restore();
+      [xA,join].forEach((x,i)=>{glow(x,y,29,"rgba(94,234,212,.16)");ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.strokeStyle="#5EEAD4";ctx.lineWidth=4;ctx.stroke();ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.strokeStyle="rgba(196,255,243,.75)";ctx.lineWidth=1.5;ctx.stroke();label(i===0?"5′":"3′",x,y-25,"#B8FFF0","center",8);});
+      label(text("exon1"),x0+e1w/2,y+30,"#5EEAD4");label(text("intron"),(xA+xB)/2,y-83*p-8,"#FDBA74");label(text("exon2"),join+e2w/2,y+30,"#93C5FD");
+      const cellW=Math.min(12,(w-44)/total),seqW=cellW*total,seqX=(w-seqW)/2,seqY=h*.69;
+      for(let i=0;i<total;i++){const b=PRE_MRNA[i];rnaBase(b,seqX+(i+.5)*cellW,seqY,cellW-1);}
+      label(text("premRNA")+" · 21 nt",w*.5,h*.78,"#D7E7F4");
+      if(p>.55){const mw=Math.min(13,(w-44)/MATURE_MRNA.length),sx=(w-mw*MATURE_MRNA.length)/2,sy=h*.88;for(let i=0;i<MATURE_MRNA.length;i++)rnaBase(MATURE_MRNA[i],sx+(i+.5)*mw,sy,mw-1);label(text("mature")+" · 15 nt",w*.5,h*.96,"#86E9D3");}
+      label(text("splicing"),w*.5,h-12);
     }else{
-      ctx.strokeStyle="#EC4899";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w*.48,h*.51);ctx.lineTo(w*.88,h*.51);ctx.stroke();
-      ctx.fillStyle="#F97316";ctx.beginPath();ctx.ellipse(w*(.5+.34*expressionProgress),h*.51,22,15,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#fff";ctx.font="9px system-ui";ctx.fillText(text("ribosome"),w*(.5+.34*expressionProgress),h*.515);
-      ctx.fillStyle="#12B981";for(let i=0;i<model.aminoAcids.length;i++){ctx.beginPath();ctx.arc(w*.5+i*12,h*.69,4,0,Math.PI*2);ctx.fill();}
+      const x0=split+10,x1=w-14,trackW=x1-x0,cellW=trackW/MATURE_MRNA.length,y=h*.48;
+      for(let i=0;i<MATURE_MRNA.length;i++){
+        const codon=Math.floor(i/3),active=codon===Math.min(4,Math.floor(p*5));
+        roundedRect(ctx,x0+i*cellW+1,y-10,cellW-2,20,3,active?"rgba(236,72,153,.48)":i<6?"rgba(18,185,129,.22)":"rgba(96,165,250,.2)",active?"#F0ABFC":"rgba(140,170,200,.3)");
+        label(MATURE_MRNA[i],x0+(i+.5)*cellW,y,"#F8E8F6","center",Math.max(6,Math.min(8,cellW-1)));
+      }
+      const activeCodon=Math.min(4,Math.floor(p*5)),ribX=x0+(activeCodon*3+1.5)*cellW;
+      glow(ribX,y,42,"rgba(236,72,153,.25)");ctx.save();ctx.strokeStyle="#EC4899";ctx.lineWidth=5;ctx.shadowColor="#EC4899";ctx.shadowBlur=13;ctx.beginPath();ctx.ellipse(ribX,y,Math.max(22,cellW*2.2),29,0,Math.PI,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(ribX,y+5,Math.max(22,cellW*2.2),24,0,0,Math.PI);ctx.stroke();ctx.restore();
+      label(text("ribosome"),ribX,y-38,"#F5B8EF","center",9);
+      const aaNames=model.aminoAcids,aaColors=["#34D399","#60A5FA","#FBBF24","#A78BFA"],made=Math.min(aaNames.length,Math.floor(p*5)),chainX=split+20,chainY=h*.76;
+      ctx.save();ctx.strokeStyle="rgba(226,190,255,.78)";ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<made;i++){const x=chainX+i*22,y0=chainY-Math.sin(i*.8)*9;if(i===0)ctx.moveTo(x,y0);else ctx.lineTo(x,y0);}ctx.stroke();ctx.restore();
+      for(let i=0;i<made;i++){const x=chainX+i*22,y0=chainY-Math.sin(i*.8)*9;glow(x,y0,16,"rgba(236,72,153,.2)");ctx.beginPath();ctx.arc(x,y0,9,0,Math.PI*2);ctx.fillStyle=aaColors[i%aaColors.length];ctx.fill();ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=1.5;ctx.stroke();label(aaNames[i],x,y0+20,"#EADCFB","center",7);}
+      if(p>=.82)label("STOP · UAG",x1-4,h*.82,"#FDBA74","right",9);
+      label(text("mature")+" · 15 nt",w*.78,h*.25,"#8DEBD4","center",8);label(text("translation"),w*.5,h-12);
     }
-    ctx.fillStyle=theme()==="dark"?"#c8d6e4":"#526579";ctx.font="11px system-ui";ctx.fillText([text("transcription"),text("splicing"),text("translation")][stage],w*.5,h-12);
   }
   function setLanguage(){
     root.querySelectorAll("[data-lab-i18n]").forEach(el=>{el.textContent=text(el.dataset.labI18n);});
