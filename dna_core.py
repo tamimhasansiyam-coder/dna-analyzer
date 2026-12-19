@@ -132,9 +132,9 @@ def analyze_sequence(raw_sequence: str, orf_mode: bool = False) -> str:
     gc_percent = 100 * (expected["G"] + expected["C"]) / length
     ambiguous_count = sum(symbol not in "ATGC" for symbol in sequence)
 
-    if ambiguous_count == 0 and length <= 13:
-        tm = 2 * (sequence.count("A") + sequence.count("T")) + 4 * (sequence.count("G") + sequence.count("C"))
-        tm_method = "Wallace rule (rough oligo estimate)"
+    if length <= 13:
+        tm = 2 * (expected["A"] + expected["T"]) + 4 * (expected["G"] + expected["C"])
+        tm_method = "Wallace rule (rough oligo estimate; expected composition for ambiguity)"
     else:
         tm = 64.9 + 41 * ((expected["G"] + expected["C"] - 16.4) / length)
         tm_method = "GC-based rough estimate; salt and strand concentration not supplied"
