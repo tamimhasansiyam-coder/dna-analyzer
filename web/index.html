@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0A1526">
   <link rel="manifest" href="./manifest.json">
   <meta name="description" content="A privacy-first educational DNA sequence and protein analysis workspace.">
-  <title>DNA Analyzer — V3.2</title>
+  <title>DNA Analyzer</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
   <link rel="apple-touch-icon" href="./assets/logo.svg">
   <link rel="stylesheet" href="./theme.css">
@@ -17,11 +17,11 @@
     <header class="topbar safe-top">
       <a class="brand" href="#" aria-label="DNA Analyzer home">
         <span class="brand-mark"><img src="./assets/logo.svg" alt="" width="42" height="42" decoding="async"></span>
-        <span><strong>DNA Analyzer</strong><small>SEQUENCE WORKSPACE · V3.2</small></span>
+        <span><strong>DNA Analyzer</strong><small>SEQUENCE &amp; PROTEIN SUITE</small></span>
       </a>
       <div class="top-actions">
         <button id="languageToggle" class="icon-button" type="button" aria-label="Switch language">বাংলা</button>
-        <button id="themeToggle" class="icon-button" type="button" aria-label="Toggle color theme"><span id="themeIcon">☾</span></button>
+        <button id="themeToggle" class="icon-button" type="button" aria-label="Toggle color theme"><span id="themeIcon" class="theme-icon" aria-hidden="true"></span></button>
       </div>
     </header>
 
@@ -34,6 +34,7 @@
         <div class="sample-pills" aria-label="Quick DNA samples"><button class="sample-pill" type="button" data-sample="insulin">Insulin</button><button class="sample-pill" type="button" data-sample="gfp">GFP Core</button><button class="sample-pill active" type="button" data-sample="digest">Digest Demo</button></div>
         <label class="sr-only" for="sequenceInput">DNA sequence or FASTA</label>
         <div class="seq-box" id="sequenceBox"><textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA bases or FASTA format…"></textarea><span class="scan-line" aria-hidden="true"></span></div>
+        <label class="six-frame-control" for="sixFrameToggle"><span class="switch-track"><input id="sixFrameToggle" type="checkbox" checked><span class="switch-thumb"></span></span><span class="six-frame-copy"><strong data-i18n="sixFrameLabel">Six-frame ORF Scan</strong><small data-i18n="sixFrameHelp">Complete ATG-to-stop reading frames</small></span></label>
         <div class="input-footer">
           <span id="inputMeta" class="muted">IUPAC: A T G C R Y S W K M B D H V N</span>
           <button id="analyzeButton" class="primary-button" type="button"><span class="button-spinner spin" hidden aria-hidden="true"></span><span class="button-label" data-i18n="analyze">Analyze sequence</span><svg class="analyze-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="2"/></svg></button>
@@ -45,9 +46,9 @@
         <section class="summary-card panel">
           <div class="summary-top">
             <div><p class="eyebrow" data-i18n="report">ANALYSIS REPORT</p><h2 id="summaryTitle">Smart Analysis Summary</h2></div>
-            <span class="summary-mark" aria-hidden="true">DNA</span>
+            
           </div>
-<p class="summary-copy" id="summaryText"></p><div class="summary-grid" id="summaryHighlights"></div><div class="summary-actions"><div class="summary-language"><button id="summaryLanguageEn" class="active" type="button">EN</button><button id="summaryLanguageBn" type="button">বাংলা</button></div><button id="copySummary" class="summary-copy-button" type="button">Copy</button></div>
+<p class="summary-copy" id="summaryText"></p><div class="summary-grid" id="summaryHighlights"></div><div class="summary-actions"><button id="copySummary" class="summary-copy-button" type="button">Copy summary</button><button id="downloadReport" class="report-button" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg> Download PDF Report</button></div>
         </section>
 
         <nav class="tabs" role="tablist" aria-label="Analysis sections">
@@ -104,6 +105,7 @@
           </article>
         </section>
       </section>
+      <section id="printReport" class="print-report" aria-label="Printable laboratory report"></section>
       <footer class="app-footer"><span>DNA Analyzer · V3.2</span><span data-i18n="educational">Educational use only · Not for clinical decisions</span></footer>
     </main>
   </div>
