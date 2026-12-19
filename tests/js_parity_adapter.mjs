@@ -19,11 +19,11 @@ for (const item of fixtures.sequences) {
       reverse_complement: reverseComplement(parsed.sequence),
       expected: comp.expected, gc: comp.gc, at: comp.at,
       ambiguous_count: comp.ambiguousCount, tm: calculateTm(parsed.sequence),
-      orfs_genomic: findORFs(parsed.sequence, { coordinateStyle: "genomic" }).map(o => ({
+      orfs_genomic: findORFs(parsed.sequence, { coordinateStyle: "genomic", allowIupac:true }).map(o => ({
         strand: o.strand, frame: o.frame, start: o.start, end: o.end,
         protein: o.protein, nt_len: o.ntLen, aa_len: o.aaLen
       })),
-      orfs_strand: findORFs(parsed.sequence, { coordinateStyle: "strand" }).map(o => ({
+      orfs_strand: findORFs(parsed.sequence, { coordinateStyle: "strand", allowIupac:true }).map(o => ({
         strand: o.strand, frame: o.frame, start: o.start, end: o.end,
         genomic_start: o.genomicStart, genomic_end: o.genomicEnd,
         protein: o.protein
