@@ -14,8 +14,9 @@ for (const relative of requiredFiles) { await access(path.join(root, relative));
 if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
 const frontendSource = app + html;
-for (const token of ["Insulin","GFP Core","Digest Demo","EcoRI","BamHI","HindIII","SmaI","summaryLanguageEn","summaryLanguageBn","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames","sample-pills","summary-copy","seq-box","Analyze sequence","tab-btn-overview"]) if (!frontendSource.includes(token)) throw new Error("Frontend polish regression: missing " + token);
-if (!html.includes('id="toast"') || !html.includes('class="scan-line"')) throw new Error("Toast or sequence laser scan markup is missing.");
+for (const token of ["Insulin","GFP Core","Digest Demo","EcoRI","BamHI","HindIII","SmaI","sixFrameToggle","sixFrame:state.sixFrame","downloadLabReport","printReport","gc-tooltip-pill","map-axis-labels","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames","sample-pills","summary-copy","seq-box","Analyze sequence","tab-btn-overview"]) if (!frontendSource.includes(token)) throw new Error("Frontend polish regression: missing " + token);
+if (!html.includes('id="toast"') || !html.includes('class="scan-line"') || !html.includes('id="sixFrameToggle"') || !html.includes('id="downloadReport"')) throw new Error("Required input toggle, toast, scan, or report control is missing.");
+if (html.includes("summaryLanguageEn") || html.includes("summaryLanguageBn") || html.includes("summary-mark")) throw new Error("Duplicate summary language controls or stray summary mark remain.");
 if (!app.includes('new URL("./sw.js", import.meta.url)') || !app.includes("window.isSecureContext")) throw new Error("Service worker registration is missing relative URL or secure-context guard.");
 
 const expected = {name:"DNA Analyzer",short_name:"DNA Analyzer",theme_color:"#0A1526",background_color:"#0A1526",display:"standalone",start_url:"./",scope:"./"};
