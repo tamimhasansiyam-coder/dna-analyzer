@@ -77,7 +77,8 @@ console.log("PWA manifest, icon variants, offline shell and relative service-wor
 const visualChecks = [
   ["single-line logo and hamburger header", html.includes('id="menuToggle"') && html.includes('class="brand-name"') && css.includes(".brand-name{display:block;min-width:0;white-space:nowrap")],
   ["Deep Navy slide-out drawer", html.includes('id="sideDrawer"') && html.includes('id="drawerBackdrop"') && css.includes("body.drawer-open .side-drawer") && css.includes(".drawer-backdrop")],
-  ["drawer language, theme and version controls", html.includes('id="languageToggle"') && html.includes('id="themeToggle"') && html.includes("data-drawer-tool=\"expression\"") && html.includes("V3.2")],
+  ["drawer language, theme and version controls", html.includes('id="languageToggle"') && html.includes('id="themeToggle"') && html.includes("V3.2") && !html.includes("data-drawer-tool=") && !html.includes("drawer-subnav")],
+  ["DNA Lab keeps its three internal tabs", ["helix","mutation","expression"].every(tool => html.includes('data-lab-tab="'+tool+'"'))],
   ["runtime controls bind before lazy DNA Lab initialization", app.includes('$("#languageToggle").addEventListener("click"') && app.includes('$("#themeToggle").addEventListener("click"') && app.includes("function ensureDNALab()") && app.includes("window.__dnaAnalyzerReady=true")],
   ["helix sequence uses iterable array mapping", lab.includes("const points=[...windowSeq].map(") && !lab.includes("const points=windowSeq.map(")],
   ["hamburger icon has explicit high-contrast stroke", html.includes('stroke="#E8F4F8"') && css.includes("color:#E8F4F8")],
