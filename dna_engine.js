@@ -52,40 +52,46 @@ export const ENZYMES = [
   { name:"KpnI", motif:"GGTACC" }, { name:"SmaI", motif:"CCCGGG" }
 ];
 
-const VALID_BASES = new Set(Object.keys(IUPAC_EXPANSION));
+const DNA_BASES = new Set(["A", "T", "G", "C"]);
+const RNA_BASES = new Set(["A", "U", "G", "C"]);
+const VALID_IUPAC_BASES = new Set(Object.keys(IUPAC_EXPANSION));
 const STOP_CODONS = new Set(["TAA", "TAG", "TGA"]);
 
-export function parseFastaInput(raw, { allowInvalid = false } = {}) {
+export function parseFastaInput(raw, { mode = "DNA", language = "en", allowIupac = false } = {}) {
+  const kind = String(mode).toUpperCase();
+  if (kind !== "DNA" && kind !== "RNA") throw new Error("Sequence mode must be DNA or RNA.");
   const lines = String(raw ?? "").split(/\r?\n/);
   let header = "Unnamed Sequence";
   const body = [];
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    if (trimmed.startsWith(">")) {
-      header = trimmed.slice(1).trim() || header;
-    } else {
-      body.push(trimmed);
-    }
+    if (trimmed.startsWith(">")) header = trimmed.slice(1).trim() || header;
+    else body.push(trimmed);
   }
-
-  // Match Python clean_sequence(): remove whitespace, but do not silently strip digits.
   const compact = body.join("").replace(/\s+/g, "").toUpperCase();
-  const invalid = [...new Set([...compact].filter(ch => !VALID_BASES.has(ch)))].sort();
-  if (invalid.length && !allowInvalid) {
-    throw new Error(`Invalid DNA character(s): ${invalid.join(", ")}`);
+  const standard = kind === "DNA" ? DNA_BASES : RNA_BASES;
+  const allowed = allowIupac && kind === "DNA" ? VALID_IUPAC_BASES : standard;
+  const invalidPositions = [];
+  [...compact].forEach((ch, index) => {
+    if (!allowed.has(ch)) invalidPositions.push({ character: ch, position: index + 1 });
+  });
+  if (!compact.length) throw new Error(language === "bn" ? "একটি sequence দিন।" : "Please enter a sequence.");
+  if (invalidPositions.length) {
+    const english = invalidPositions.map(item => `'${item.character}' at ${item.position}`).join(", ");
+    const bangla = invalidPositions.map(item => `'${item.character}' (অবস্থান ${item.position})`).join(", ");
+    const message = language === "bn"
+      ? `অবৈধ ${kind} sequence: ${bangla}। ${kind === "DNA" ? "শুধু A, T, G, C" : "শুধু A, U, G, C"} গ্রহণযোগ্য।`
+      : `Invalid ${kind} sequence: ${english}. Only ${kind === "DNA" ? "A, T, G, C" : "A, U, G, C"} are allowed.`;
+    const error = new Error(message);
+    error.invalidPositions = invalidPositions;
+    throw error;
   }
-  return {
-    header,
-    sequence: allowInvalid ? [...compact].filter(ch => VALID_BASES.has(ch)).join("") : compact,
-    invalid
-  };
+  return { header, sequence: compact, invalid: [], mode: kind };
 }
 
-export function validateSequence(sequence) {
-  const parsed = parseFastaInput(sequence);
-  if (!parsed.sequence) throw new Error("Please enter a DNA sequence.");
-  return parsed.sequence;
+export function validateSequence(sequence, options = {}) {
+  return parseFastaInput(sequence, options).sequence;
 }
 
 export function complement(sequence) {
@@ -138,7 +144,7 @@ export function translateDNA(sequence, {
 }
 
 export function expectedBaseComposition(sequence) {
-  const clean = String(sequence ?? "").toUpperCase();
+  const clean = String(sequence ?? "").toUpperCase().replace(/U/g, "T");
   const expected = { A:0, T:0, G:0, C:0 };
   const rawCounts = {};
   let ambiguousCount = 0;
@@ -300,31 +306,34 @@ export function findRestrictionSites(sequence, enzymes = ENZYMES) {
 }
 
 export function analyzeDNA(raw, {
+  mode = "DNA",
+  language = "en",
   sixFrame = true,
   minOrfLength = 0,
   coordinateStyle = "strand",
   sortBy = "genomic",
-  allowInvalid = false
+  allowIupac = false
 } = {}) {
-  const parsed = parseFastaInput(raw, { allowInvalid });
+  const parsed = parseFastaInput(raw, { mode, language, allowIupac });
   const sequence = parsed.sequence;
-  if (!sequence.length) throw new Error("Please enter a DNA sequence.");
+  const dnaSequence = sequence.replace(/U/g, "T");
 
   const composition = expectedBaseComposition(sequence);
   const tm = calculateTm(sequence);
-  const orfs = findORFs(sequence, {
+  const orfs = findORFs(dnaSequence, {
     sixFrame, minLength:minOrfLength, coordinateStyle, sortBy
   });
-  const protein = translateDNA(sequence);
+  const protein = translateDNA(dnaSequence);
   const proteinMW = calculateProteinMW(protein);
 
   return {
     meta: {
-      engineVersion:"3.2-parity-candidate",
+      engineVersion:"3.3-strict-validation",
+      mode:parsed.mode,
       coordinateStyle, sortBy,
       mwConvention:"average_residue_mass_minus_water"
     },
-    header:parsed.header, sequence, invalid:parsed.invalid,
+    header:parsed.header, sequence, mode:parsed.mode, invalid:parsed.invalid,
     length:composition.length,
     ambiguousCount:composition.ambiguousCount,
     rawCounts:composition.rawCounts,
@@ -335,10 +344,10 @@ export function analyzeDNA(raw, {
       : "GC-based rough estimate; salt and strand concentration not supplied",
     dsMWkDa:(composition.length * 650) / 1000,
     sixFrame, orfs, protein, proteinMW,
-    mrna:sequence.replace(/T/g, "U"),
-    complement:complement(sequence),
-    reverseComplement:reverseComplement(sequence),
-    restrictionSites:findRestrictionSites(sequence)
+    mrna:mode === "RNA" ? sequence : sequence.replace(/T/g, "U"),
+    complement:mode === "RNA" ? [...sequence].map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : complement(sequence),
+    reverseComplement:mode === "RNA" ? [...sequence].reverse().map(base => ({A:"U",U:"A",G:"C",C:"G"})[base]).join("") : reverseComplement(sequence),
+    restrictionSites:mode === "RNA" ? [] : findRestrictionSites(dnaSequence)
   };
 }
 
