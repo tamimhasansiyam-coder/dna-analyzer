@@ -77,7 +77,7 @@ for (const spec of iconSpecs) {
 const maskable = await read("assets/pwa-maskable-512.svg");
 if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new Error("Maskable icon must use full-bleed background and inset safe-zone artwork.");
 
-if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v6"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v6 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
+if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v7"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v6 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
 if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
 const visualChecks = [
