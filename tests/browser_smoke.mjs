@@ -105,7 +105,7 @@ try{
   if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
 
   const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));
-  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v6")||cache.keys.includes("dna-analyzer-pwa-v5"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
+  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v7")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
 
   await page.setViewportSize({width:1365,height:900});
   await page.locator("#menuToggle").click();
