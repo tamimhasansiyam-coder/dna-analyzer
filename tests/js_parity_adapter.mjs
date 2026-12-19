@@ -11,7 +11,8 @@ const output = { sequences: [], codons: [], translations: [], proteins: [] };
 
 for (const item of fixtures.sequences) {
   try {
-    const parsed = parseFastaInput(item.sequence);
+    // This fixture suite explicitly opts into IUPAC to compare the legacy Python reference semantics.
+    const parsed = parseFastaInput(item.sequence, { allowIupac:true });
     const comp = expectedBaseComposition(parsed.sequence);
     output.sequences.push({
       id: item.id, valid: true, sequence: parsed.sequence,
