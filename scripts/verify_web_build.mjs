@@ -29,6 +29,7 @@ console.log("Demo-free source and production output:", sourceFiles.length, "web 
 const html = await read("index.html");
 const app = await read("app.js");
 const lab = await read("dna_lab.js");
+const labPage = await read("dna-lab-simulators.html");
 const labCss = await read("dna_lab.css");
 const sw = await read("sw.js");
 const css = await read("theme.css");
@@ -40,6 +41,9 @@ for (const relative of requiredFiles) { await access(path.join(root, relative));
 
 if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
 if (!app.includes("createDNALab") || !app.includes("dnaLab?.setLanguage")) throw new Error("DNA Lab must use the shared app language controller.");
+if (labPage.includes('id="btnEn"') || labPage.includes('id="btnBn"') || labPage.includes('class="header"') || !app.includes("setLabLanguage?.(state.language)")) throw new Error("DNA Lab must not duplicate the global header/language switcher.");
+if (!labPage.includes("ATGGTGCACCTGACTCCTGAGGAGAAG") || !labPage.includes("ATGGTGCACCTGACTCCTGTGGAGAAG") || labPage.includes("ATGGTGCTCACTGACTCCTGAGGAGAAG")) throw new Error("Scientifically correct HBB Sickle Cell preset sequences are missing.");
+if (!labPage.includes("setLabTheme") || !app.includes("syncEmbeddedLabTheme()") || !labPage.includes(':root[data-theme="light"]')) throw new Error("Global light/dark theme is not synchronized with embedded DNA Lab.");
 if (!html.includes('id="dnaLabWorkspace"') || !html.includes('id="dnaLabToggle"')) throw new Error("DNA Lab workspace navigation is missing.");
 if (!html.includes('src="./dna-lab-simulators"') || html.includes('src="./dna-lab-simulators.html"')) throw new Error("DNA Lab iframe must use Cloudflare Pages canonical extensionless URL.");
 if (!app.includes(String.raw`/\/dna-lab-simulators(?:\.html)?\/?$/`)) throw new Error("Embedded DNA Lab readiness must accept Cloudflare canonical and legacy paths.");
