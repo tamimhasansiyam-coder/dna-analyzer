@@ -28,7 +28,7 @@ export function validateDNASequence(value,{language="en",field="DNA"}={}){
   const invalid=[...sequence].map((character,index)=>({character,position:index+1})).filter(item=>!"ATGC".includes(item.character));
   if(!sequence)throw new Error(language==="bn"?"একটি "+field+" sequence দিন।":"Enter a "+field+" sequence.");
   if(invalid.length){
-    const details=invalid.map(item=>language==="bn'?"":(language==="bn"? "'"+item.character+"' (অবস্থান "+item.position+")":"'"+item.character+"' at "+item.position)).join(", ");
+    const details=invalid.map(item=>(language==="bn"? "'"+item.character+"' (অবস্থান "+item.position+")":"'"+item.character+"' at "+item.position)).join(", ");
     throw new Error(language==="bn"? "অবৈধ DNA sequence: "+details+"। শুধু A, T, G, C গ্রহণযোগ্য.":"Invalid DNA sequence: "+details+". Only A, T, G, C are allowed.");
   }
   return sequence;
