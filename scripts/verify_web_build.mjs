@@ -43,6 +43,7 @@ if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("in
 if (!app.includes("createDNALab") || !app.includes("dnaLab?.setLanguage")) throw new Error("DNA Lab must use the shared app language controller.");
 if (labPage.includes('id="btnEn"') || labPage.includes('id="btnBn"') || labPage.includes('class="header"') || !app.includes("setLabLanguage?.(state.language)")) throw new Error("DNA Lab must not duplicate the global header/language switcher.");
 if (!labPage.includes("ATGGTGCACCTGACTCCTGAGGAGAAG") || !labPage.includes("ATGGTGCACCTGACTCCTGTGGAGAAG") || labPage.includes("ATGGTGCTCACTGACTCCTGAGGAGAAG")) throw new Error("Scientifically correct HBB Sickle Cell preset sequences are missing.");
+if (!labPage.includes("selectedPos = 19") || !labPage.includes("Pos ${pos}: ${a} → ${b}")) throw new Error("HBB nucleotide 20 A → T must be selected in the mutation alignment.");
 if (!labPage.includes("setLabTheme") || !app.includes("syncEmbeddedLabTheme()") || !labPage.includes(':root[data-theme="light"]')) throw new Error("Global light/dark theme is not synchronized with embedded DNA Lab.");
 if (!html.includes('id="dnaLabWorkspace"') || !html.includes('id="dnaLabToggle"')) throw new Error("DNA Lab workspace navigation is missing.");
 if (!html.includes('src="./dna-lab-simulators"') || html.includes('src="./dna-lab-simulators.html"')) throw new Error("DNA Lab iframe must use Cloudflare Pages canonical extensionless URL.");
