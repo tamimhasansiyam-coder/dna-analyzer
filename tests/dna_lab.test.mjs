@@ -14,6 +14,15 @@ test("indels distinguish in-frame length changes from frameshifts",()=>{
   assert.equal(classifyMutation("ATGAAACCC","ATGCCC").type,"In-frame Indel");
   assert.equal(classifyMutation("ATGAAACCC","ATGACCC").type,"Frameshift");
 });
+test("preset indel examples use the stated one- and two-base frame shifts",()=>{
+  const reference="ATGAAACCCGGGTTTAAACCCGGG";
+  const deletion="ATGAACCCGGGTTTAAACCCGGG";
+  const insertion="ATGAAACCCAAGGGTTTAAACCCGGG";
+  assert.equal(reference.length-deletion.length,1);
+  assert.equal(insertion.length-reference.length,2);
+  assert.equal(classifyMutation(reference,deletion).type,"Frameshift");
+  assert.equal(classifyMutation(reference,insertion).type,"Frameshift");
+});
 test("translation terminates at the first in-frame STOP",()=>{
   const r=translateDNAFrame1("ATGGAGTAAGGG");
   assert.equal(r.protein,"ME");assert.equal(r.codons.at(-1),"TAA");assert.equal(r.stopped,true);
