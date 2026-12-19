@@ -379,6 +379,7 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     ? [...orfs].sort((a, b) => b.ntLen - a.ntLen || a.start - b.start)[0]
     : null;
   const enzymeNames = (analysis.restrictionSites || []).map(site => site.name);
+  const restrictionText = isRNA ? (bn ? "প্রযোজ্য নয় (RNA)" : "Not applicable to RNA") : (enzymeNames.length ? enzymeNames.join(", ") : (bn ? "পাওয়া যায়নি" : "None found"));
   const massText = analysis.proteinMW?.available && Number.isFinite(analysis.proteinMW.mwKDa)
     ? `${analysis.proteinMW.mwKDa.toFixed(3)} kDa`
     : (bn ? "অনির্ধারিত (X residue)" : "Unavailable (unknown residue)");
@@ -392,10 +393,10 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     `Complete ORF: ${orfs.length}`,
     largest
       ? `বৃহত্তম ORF: Frame ${largest.frame}, ${largest.aaLen} aa, ${largest.mwAvailable === false ? "MW unavailable" : (largest.mwKDa?.toFixed(3) ?? "N/A") + " kDa"}`
-      : "সম্পূর্ণ ATG-to-stop ORF পাওয়া যায়নি।",
+      : `সম্পূর্ণ ${startCodon}-to-stop ORF পাওয়া যায়নি।`,
     `শুরুতে ${startCodon}: ${analysis.sequence?.startsWith(startCodon) ? "হ্যাঁ" : "না"}`,
     `শেষে in-frame stop: ${analysis.sequence?.length % 3 === 0 && stopCodons.has(analysis.sequence?.slice(-3)) ? "হ্যাঁ" : "না"}`,
-    `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "পাওয়া যায়নি"}`,
+    `Restriction sites: ${restrictionText}`,
     `Frame +1 protein MW: ${massText}`,
     "নোট: Tm একটি আনুমানিক হিসাব; sequence context, salt ও strand concentration বিবেচিত নয়।"
   ] : [
@@ -407,10 +408,10 @@ export function generateSummary(analysis, { language = "en" } = {}) {
     `Complete ORFs: ${orfs.length}`,
     largest
       ? `Largest ORF: Frame ${largest.frame}, ${largest.aaLen} aa, ${largest.mwAvailable === false ? "MW unavailable" : (largest.mwKDa?.toFixed(3) ?? "N/A") + " kDa"}`
-      : "No complete ATG-to-stop ORF found.",
+      : `No complete ${startCodon}-to-stop ORF found.`,
     `Starts with ${startCodon}: ${analysis.sequence?.startsWith(startCodon) ? "Yes" : "No"}`,
     `Ends with in-frame stop: ${analysis.sequence?.length % 3 === 0 && stopCodons.has(analysis.sequence?.slice(-3)) ? "Yes" : "No"}`,
-    `Restriction sites: ${enzymeNames.length ? enzymeNames.join(", ") : "None found"}`,
+    `Restriction sites: ${restrictionText}`,
     `Frame +1 protein MW: ${massText}`,
     "Note: GC status is a descriptive heuristic; Tm is an estimate and sequence context, salt and strand concentration are not modeled."
   ];
