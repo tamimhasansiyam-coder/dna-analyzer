@@ -32,15 +32,16 @@
     <main class="main-content">
       <section id="analyzerInput" class="panel input-panel">
         <div class="panel-heading">
-          <div><p class="eyebrow" data-i18n="inputLabel">INPUT</p><h2 data-i18n="sequenceTitle">DNA sequence</h2></div>
+          <div><p class="eyebrow" data-i18n="inputLabel">INPUT</p><h2 id="sequenceTitleText" data-i18n="sequenceTitle">DNA sequence</h2></div>
           <button id="fastaUploadButton" class="upload-button" type="button">Upload .FASTA</button>
           <input id="fastaFileInput" class="sr-only" type="file" accept=".fasta,.fa,.fna,.fas,.txt,text/plain">
         </div>
-        <label class="sr-only" for="sequenceInput">DNA sequence or FASTA</label>
+        <div class="sequence-mode-row"><label for="sequenceMode" data-i18n="modeLabel">Sequence type</label><select id="sequenceMode" aria-label="Sequence type"><option value="DNA">DNA · A T G C</option><option value="RNA">RNA · A U G C</option></select></div>
+        <label class="sr-only" for="sequenceInput">DNA or RNA sequence or FASTA</label>
         <div class="seq-box" id="sequenceBox"><textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA sequence or FASTA (>header)..."></textarea><span class="scan-line" aria-hidden="true"></span></div>
         <label class="six-frame-control" for="sixFrameToggle"><span class="switch-track"><input id="sixFrameToggle" type="checkbox" checked><span class="switch-thumb"></span></span><span class="six-frame-copy"><strong data-i18n="sixFrameLabel">Six-frame ORF Scan</strong><small data-i18n="sixFrameHelp">Complete ATG-to-stop reading frames</small></span></label>
         <div class="input-footer">
-          <span id="inputMeta" class="muted">IUPAC: A T G C R Y S W K M B D H V N</span>
+          <span id="inputMeta" class="muted">Allowed: A T G C</span>
           <button id="analyzeButton" class="primary-button" type="button"><span class="button-spinner spin" hidden aria-hidden="true"></span><span class="button-label" data-i18n="analyze">Analyze Sequence</span><svg class="analyze-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-7"/><circle cx="19" cy="6" r="2"/></svg></button>
         </div>
         <p id="statusMessage" class="status-message" role="status" aria-live="polite">Paste DNA or upload a FASTA file. Sequence data stays in this browser; no server upload.</p>
