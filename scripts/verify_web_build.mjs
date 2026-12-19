@@ -71,12 +71,14 @@ for (const spec of iconSpecs) {
 const maskable = await read("assets/pwa-maskable-512.svg");
 if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new Error("Maskable icon must use full-bleed background and inset safe-zone artwork.");
 
-if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing precache, relative-scope handling, or old-cache cleanup.");
+if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v4"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v4 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
 if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
 const visualChecks = [
-  ["DNA Lab pill nowrap", html.includes('class="icon-button dna-lab-pill"') && css.includes(".dna-lab-pill{white-space:nowrap;flex-shrink:0")],
-  ["compact single-line brand subtitle", css.includes(".brand small{white-space:nowrap;font-size:9px;letter-spacing:.075em")],
+  ["single-line logo and hamburger header", html.includes('id="menuToggle"') && html.includes('class="brand-name"') && css.includes(".brand-name{display:block;min-width:0;white-space:nowrap")],
+  ["Deep Navy slide-out drawer", html.includes('id="sideDrawer"') && html.includes('id="drawerBackdrop"') && css.includes("body.drawer-open .side-drawer") && css.includes(".drawer-backdrop")],
+  ["drawer language, theme and version controls", html.includes('id="languageToggle"') && html.includes('id="themeToggle"') && html.includes("data-drawer-tool=\"expression\"") && html.includes("V3.2")],
+  ["runtime controls bind before lazy DNA Lab initialization", app.includes('$("#languageToggle").addEventListener("click"') && app.includes('$("#themeToggle").addEventListener("click"') && app.includes("function ensureDNALab()") && app.includes("window.__dnaAnalyzerReady=true")],
   ["dark radial canvas", labCss.includes("radial-gradient(ellipse at 48% 42%,#0F2138 0%,#07111F 76%)") && lab.includes("#0F2138")],
   ["single horizontal alignment scroller", labCss.includes(".lab-align-scroll{") && labCss.includes("overflow-x:auto") && lab.includes("lab-align-scroll")],
   ["codon amino-acid pills", labCss.includes(".lab-aa-pill.changed") && lab.includes("lab-aa-pill")],
