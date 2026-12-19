@@ -29,11 +29,11 @@
       <section class="panel input-panel">
         <div class="panel-heading">
           <div><p class="eyebrow" data-i18n="inputLabel">INPUT</p><h2 data-i18n="sequenceTitle">DNA sequence</h2></div>
-          <button id="sampleButton" class="text-button" type="button" data-i18n="loadSample">Load sample</button>
+          <button id="fastaUploadButton" class="upload-button" type="button">Upload .FASTA</button>
+          <input id="fastaFileInput" class="sr-only" type="file" accept=".fasta,.fa,.fna,.fas,.txt,text/plain">
         </div>
-        <div class="sample-pills" aria-label="Quick DNA samples"><button class="sample-pill" type="button" data-sample="insulin">Insulin</button><button class="sample-pill" type="button" data-sample="gfp">GFP Core</button><button class="sample-pill active" type="button" data-sample="digest">Digest Demo</button></div>
         <label class="sr-only" for="sequenceInput">DNA sequence or FASTA</label>
-        <div class="seq-box" id="sequenceBox"><textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA bases or FASTA format…"></textarea><span class="scan-line" aria-hidden="true"></span></div>
+        <div class="seq-box" id="sequenceBox"><textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA sequence or FASTA (>header)..."></textarea><span class="scan-line" aria-hidden="true"></span></div>
         <label class="six-frame-control" for="sixFrameToggle"><span class="switch-track"><input id="sixFrameToggle" type="checkbox" checked><span class="switch-thumb"></span></span><span class="six-frame-copy"><strong data-i18n="sixFrameLabel">Six-frame ORF Scan</strong><small data-i18n="sixFrameHelp">Complete ATG-to-stop reading frames</small></span></label>
         <div class="input-footer">
           <span id="inputMeta" class="muted">IUPAC: A T G C R Y S W K M B D H V N</span>
