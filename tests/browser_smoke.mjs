@@ -86,8 +86,10 @@ try{
   await lab.locator("#mPreset").selectOption("missense");
   const hbb=await lab.locator("#refInput, #sampleInput").evaluateAll(els=>els.map(el=>el.value));
   if(hbb[0]!=="ATGGTGCACCTGACTCCTGAGGAGAAG"||hbb[1]!=="ATGGTGCACCTGACTCCTGTGGAGAAG")throw Error("HBB Sickle Cell preset sequences are incorrect: "+JSON.stringify(hbb));
-  const hbbProtein=await lab.locator("#alignGrid .aa-row").evaluateAll(rows=>rows.map(row=>row.innerText));
-  if(!hbbProtein[0].includes("Met")||!hbbProtein[0].includes("Glu")||!hbbProtein[1].includes("Val"))throw Error("HBB preset translation did not show expected amino-acid substitution: "+JSON.stringify(hbbProtein));
+  const hbbProtein=await lab.locator("#alignGrid .aa-row").evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll(".aa-pill"),pill=>pill.textContent.trim())));
+  const expectedRef=["Met","Val","His","Leu","Thr","Pro","Glu","Glu","Lys"],expectedSample=["Met","Val","His","Leu","Thr","Pro","Val","Glu","Lys"];
+  if(JSON.stringify(hbbProtein[0])!==JSON.stringify(expectedRef)||JSON.stringify(hbbProtein[1])!==JSON.stringify(expectedSample))throw Error("HBB preset translation mismatch: "+JSON.stringify(hbbProtein));
+  if((await lab.locator("#posInfo").textContent()).trim()!=="Pos 20: A → T")throw Error("HBB preset must highlight nucleotide 20 A → T");
 
   const removedShortcuts=await page.locator("[data-drawer-tool]").count();
   if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
