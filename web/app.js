@@ -117,11 +117,12 @@ function summaryHighlights(a){
   const gcLabel=a.gc>=50?(state.language==="bn"?"GC বেশি":"GC-rich"):(state.language==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
   const cleanLabel=a.ambiguousCount?(state.language==="bn"?"Ambiguous":"Ambiguous"):(state.language==="bn"?"পরিষ্কার":"Clean");
   const enzymeCount=a.restrictionSites.length;
-  $("#summaryHighlights").innerHTML=[gcLabel,cleanLabel,(state.language==="bn"?`${enzymeCount}টি enzymes`:`${enzymeCount} enzymes`)].map(label=>`<span class="summary-pill">${escapeHTML(label)}</span>`).join("");
+  const enzymeLabel=a.mode==="RNA"?(state.language==="bn"?"DNA digest প্রযোজ্য নয়":"DNA digest N/A"):(state.language==="bn"?`${enzymeCount}টি enzymes`:`${enzymeCount} enzymes`);
+  $("#summaryHighlights").innerHTML=[gcLabel,cleanLabel,enzymeLabel].map(label=>`<span class="summary-pill">${escapeHTML(label)}</span>`).join("");
   const names=a.restrictionSites.map(site=>site.name).join(", ");
   $("#summaryText").textContent=state.language==="bn"
-    ? `${a.length} ${lengthUnit} ${molecule} sequence-এ GC content ${a.gc.toFixed(1)}%। এতে ${a.orfs.length}টি complete ORF এবং ${enzymeCount}টি restriction enzyme-এর cut site পাওয়া গেছে${names?` (${names})`:""}।`
-    : `This ${a.length} ${lengthUnit} ${molecule} sequence has ${a.gc.toFixed(1)}% GC content, ${a.orfs.length} complete ORFs and cut sites for ${enzymeCount} restriction enzymes${names?` (${names})`:""}.`;
+    ? `${a.length} ${lengthUnit} ${molecule} sequence-এ GC content ${a.gc.toFixed(1)}%। এতে ${a.orfs.length}টি complete ORF পাওয়া গেছে। ${a.mode==="RNA"?"DNA restriction digest প্রযোজ্য নয়।":`${enzymeCount}টি restriction enzyme-এর cut site পাওয়া গেছে${names?` (${names})`:""}.`}`
+    : `This ${a.length} ${lengthUnit} ${molecule} sequence has ${a.gc.toFixed(1)}% GC content and ${a.orfs.length} complete ORFs. ${a.mode==="RNA"?"DNA restriction digest is not applicable to RNA.":`Cut sites were found for ${enzymeCount} restriction enzymes${names?` (${names})`:""}.`}`;
   $("#summaryTitle").textContent=state.language==="bn"?"স্মার্ট অ্যানালাইসিস সামারি":"Smart Analysis Summary";
 }
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
