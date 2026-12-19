@@ -171,7 +171,7 @@ export function calculateTm(sequence) {
   const { length, expected } = expectedBaseComposition(sequence);
   if (!length) return 0;
   if (length <= 13) {
-    return 2 * (expected.A + expected.T) + 4 * (expected.G + expected.C);
+    return 2 * (expected.A + expected.T + expected.U) + 4 * (expected.G + expected.C);
   }
   return 64.9 + 41 * ((expected.G + expected.C - 16.4) / length);
 }
