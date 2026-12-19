@@ -1,9 +1,14 @@
 import { analyzeDNA, generateSummary, AA3, ENZYMES } from "./dna_engine.js";
-import { animateValue, observeTabIndicator, copyText, scheduleElement } from "./ui_animations.js";
+import { animateValue, animateDonut, observeTabIndicator, copyText, scheduleElement } from "./ui_animations.js";
 
 const $ = selector => document.querySelector(selector);
-const state = { analysis:null, language:"en", proteinFormat:"one", activeORF:null, selectedEnzyme:ENZYMES[0]?.name || "" };
-const SAMPLE = ">Human beta-globin fragment\nATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGTTGGTATCAAGGTTACAAGACAGGTTTAAG";
+const state = { analysis:null, language:"en", summaryLanguage:"en", proteinFormat:"one", activeORF:null, selectedEnzyme:"" };
+const SAMPLES = {
+  insulin: ">Insulin coding demo · synthetic educational sequence\nATGGCCCTGCTGGCCCTGCTGGCCCTGGGCGCCCTGTACCTGGTGTGTGGCCAGCACCTGTGCGGCTCCCACCTGGTGGAGGCTCTCTACCTGGTGTGCGGCGAGCAGCTGCTGCAGCTGTAA",
+  gfp: ">GFP core · synthetic educational sequence\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGGTCGAGCTGGACGGCGACGTAAACGGCCACAAGTTCAGCGTGTCCGGCGAGGGCGAGGGCGATGCCACCTACGGCAAGCTGACCCTGAAGTTCATCTGCACCACCGGCAAGCTGTAA",
+  digest: ">Digest Demo · 3 complete ORFs + EcoRI, BamHI, HindIII, SmaI sites\nATGGCTGCTGCTGCTGCTGCTTAA GAATTC ACACACACACAC ATGGCCGCCGCCGCCGCCTAG GGATCC TGTGTGTGTGTG ATGGTTGTTGTTGTTGTTTGA AAGCTT ACACACACACAC CCCGGG"
+};
+const SAMPLE = SAMPLES.digest;
 const CUTS = {
   EcoRI:{offset:1}, BamHI:{offset:1}, HindIII:{offset:1}, NotI:{offset:2},
   XhoI:{offset:1}, PstI:{offset:5}, KpnI:{offset:5}, SmaI:{offset:3}
@@ -36,19 +41,18 @@ function switchTab(name){
   document.querySelectorAll(".tab-panel").forEach(panel=>{const active=panel.id==="tab-"+name;panel.classList.toggle("active",active);panel.hidden=!active;});
   disposeIndicator?.();disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
 }
-function summaryHighlights(a,s){
-  const largest=s.largestORF;
-  const items=[
-    [t("length"),a.length+" bp"],
-    ["GC%",a.gc.toFixed(2)+"%"],
-    [t("tm"),a.tm.toFixed(2)+" °C"],
-    [t("orfsFound"),String(a.orfs.length)],
-    ["Ambiguous bases",String(a.ambiguousCount)],
-    ["Largest ORF",largest?largest.frame+" · "+largest.aaLen+" aa":"—"],
-    ["Restriction enzymes",String(a.restrictionSites.length)],
-    ["Protein MW",a.proteinMW.available?(a.proteinMW.mwKDa.toFixed(3)+" kDa"):t("unavailable")]
-  ];
-  $("#summaryHighlights").innerHTML=items.map(([label,value])=>`<div class="summary-item"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`).join("");
+function summaryHighlights(a){
+  const gcLabel=a.gc>=50?(state.summaryLanguage==="bn"?"GC বেশি":"GC-rich"):(state.summaryLanguage==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
+  const cleanLabel=a.ambiguousCount?(state.summaryLanguage==="bn"?"Ambiguous":"Ambiguous"):(state.summaryLanguage==="bn"?"পরিষ্কার":"Clean");
+  const enzymeCount=a.restrictionSites.length;
+  $("#summaryHighlights").innerHTML=[gcLabel,cleanLabel,(state.summaryLanguage==="bn"?`${enzymeCount}টি enzymes`:`${enzymeCount} enzymes`)].map(label=>`<span class="summary-pill">${escapeHTML(label)}</span>`).join("");
+  const names=a.restrictionSites.map(site=>site.name).join(", ");
+  $("#summaryText").textContent=state.summaryLanguage==="bn"
+    ? `${a.length} bp DNA sequence-এ GC content ${a.gc.toFixed(1)}%। এতে ${a.orfs.length}টি complete ORF এবং ${enzymeCount}টি restriction enzyme-এর cut site পাওয়া গেছে${names?` (${names})`:""}।`
+    : `This ${a.length} bp DNA sequence has ${a.gc.toFixed(1)}% GC content, ${a.orfs.length} complete ORFs and cut sites for ${enzymeCount} restriction enzymes${names?` (${names})`:""}.`;
+  $("#summaryTitle").textContent="Smart Analysis Summary";
+  $("#summaryLanguageEn").classList.toggle("active",state.summaryLanguage==="en");
+  $("#summaryLanguageBn").classList.toggle("active",state.summaryLanguage==="bn");
 }
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function renderKpis(a){
@@ -78,18 +82,19 @@ function renderGC(a){
   const area=`${L},${T+innerH} ${points} ${L+innerW},${T+innerH}`;
   const grid=[0,25,50,75,100].map(v=>`<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis-label" x="4" y="${y(v)+3}">${v}%</text>`).join("");
   const circles=rows.map((p,i)=>`<circle class="gc-hit" data-index="${i}" cx="${x(i)}" cy="${y(p.gc)}" r="9"/>`).join("");
-  $("#gcChart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sliding window expected GC percentage chart">${grid}<polygon class="gc-area" points="${area}"/><polyline class="gc-line" points="${points}"/>${circles}<circle id="gcFocus" class="gc-focus" cx="${x(0)}" cy="${y(rows[0].gc)}" r="4"/><text id="gcTooltip" class="axis-label" x="${L}" y="10">${rows[0].start+1}–${rows[0].end}: ${rows[0].gc.toFixed(1)}%</text><text class="axis-label" x="${L}" y="${H-5}">1</text><text class="axis-label" x="${W-R}" y="${H-5}" text-anchor="end">${a.length} bp</text></svg>`;
+  $("#gcChart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sliding window expected GC percentage chart">${grid}<polygon class="gc-area" points="${area}"/><polyline id="gcLine" class="gc-line" points="${points}"/>${circles}<circle id="gcFocus" class="gc-focus" cx="${x(0)}" cy="${y(rows[0].gc)}" r="4"/><text id="gcTooltip" class="axis-label" x="${L}" y="10">${rows[0].start+1}–${rows[0].end}: ${rows[0].gc.toFixed(1)}%</text><text class="axis-label" x="${L}" y="${H-5}">1</text><text class="axis-label" x="${W-R}" y="${H-5}" text-anchor="end">${a.length} bp</text></svg>`;
+  animateDonut($("#gcLine"),760);
   $("#gcChart").querySelectorAll(".gc-hit").forEach(hit=>hit.addEventListener("pointerenter",()=>{const i=Number(hit.dataset.index),p=rows[i],focus=$("#gcFocus"),tip=$("#gcTooltip");focus.setAttribute("cx",x(i));focus.setAttribute("cy",y(p.gc));tip.setAttribute("x",Math.min(W-160,Math.max(L,x(i))));tip.textContent=`${p.start+1}–${p.end}: ${p.gc.toFixed(1)}%`; }));
 }
 function cutPositions(a){return a.restrictionSites.flatMap(site=>site.hits.map(hit=>({name:site.name,motif:site.motif,position:hit+(CUTS[site.name]?.offset??0),siteStart:hit}))).filter(c=>c.position>0&&c.position<a.length).sort((x,y)=>x.position-y.position);}
 function renderMap(a){
   $("#mapLength").textContent=a.length+" bp";$("#orfCount").textContent=a.orfs.length;
-  const cuts=cutPositions(a),W=900,H=190,L=34,R=24,baseY=94,scale=(W-L-R)/Math.max(1,a.length);
-  const x=pos=>L+(pos-1)*scale;
-  const orfBars=a.orfs.map((o,i)=>{const start=Math.min(o.genomicStart,o.genomicEnd),end=Math.max(o.genomicStart,o.genomicEnd);return `<line class="map-orf ${o.strand==="+"?"plus":"minus"}" data-orf="${i}" x1="${x(start)}" x2="${Math.max(x(start)+3,x(end))}" y1="${baseY+(o.strand==="+"?-22:22)}" y2="${baseY+(o.strand==="+"?-22:22)}" tabindex="0" role="button" aria-label="Select ORF ${i+1}, frame ${o.frame}"/>`;}).join("");
-  const cutMarks=cuts.map(c=>`<line class="map-cut" x1="${x(c.position)}" x2="${x(c.position)}" y1="48" y2="142"><title>${escapeHTML(c.name)} · ${c.position} bp</title></line>`).join("");
-  $("#linearMap").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linear DNA map with ORFs and restriction sites"><line class="map-track" x1="${L}" x2="${W-R}" y1="${baseY}" y2="${baseY}"/>${orfBars}${cutMarks}<text class="map-label" x="${L}" y="174">1</text><text class="map-label" x="${W-R}" y="174" text-anchor="end">${a.length} bp</text></svg>`;
+  const cuts=cutPositions(a),W=900,H=205,L=42,R=28,baseY=96,scale=(W-L-R)/Math.max(1,a.length),x=pos=>L+(pos-1)*scale;
+  const orfBlocks=a.orfs.map((o,i)=>{const start=Math.min(o.genomicStart,o.genomicEnd),end=Math.max(o.genomicStart,o.genomicEnd),y=o.strand==="+"?baseY-27:baseY+15,width=Math.max(7,x(end)-x(start));return `<rect class="map-orf ${o.strand==="+"?"plus":"minus"}" data-orf="${i}" x="${x(start)}" y="${y}" width="${width}" height="12" rx="4" tabindex="0" role="button" aria-label="Select ORF ${i+1}, frame ${o.frame}"><title>ORF ${i+1} · ${o.strand} strand · ${o.genomicStart}–${o.genomicEnd} bp</title></rect>`;}).join("");
+  const cutMarks=cuts.map(c=>`<g class="map-cut-pin" data-cut-name="${escapeHTML(c.name)}" data-cut-position="${c.position}" tabindex="0" role="button" aria-label="${escapeHTML(c.name)} cut site at ${c.position} bp"><line x1="${x(c.position)}" x2="${x(c.position)}" y1="45" y2="151"/><circle cx="${x(c.position)}" cy="45" r="5"/><title>${escapeHTML(c.name)} · ${c.position} bp</title></g>`).join("");
+  $("#linearMap").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linear DNA map with colored ORFs and restriction cut sites"><line class="map-track" x1="${L}" x2="${W-R}" y1="${baseY}" y2="${baseY}"/>${orfBlocks}${cutMarks}<text class="map-label" x="${L}" y="190">1 bp</text><text class="map-label" x="${W-R}" y="190" text-anchor="end">${a.length.toLocaleString()} bp</text></svg>`;
   $("#linearMap").querySelectorAll("[data-orf]").forEach(bar=>{const select=()=>{state.activeORF=Number(bar.dataset.orf);renderORFList(a);};bar.addEventListener("click",select);bar.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select();}});});
+  $("#linearMap").querySelectorAll(".map-cut-pin").forEach(pin=>{const show=()=>showToast(`${pin.dataset.cutName} · ${pin.dataset.cutPosition} bp`);pin.addEventListener("click",show);pin.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show();}});});
   renderORFList(a);
   $("#cutSiteList").innerHTML=cuts.length?cuts.map(c=>`<div class="cut-row"><div><strong>${escapeHTML(c.name)}</strong><small>${escapeHTML(c.motif)}</small></div><strong>${c.position.toLocaleString()} bp</strong></div>`).join(""):'<p class="empty-state">No canonical restriction sites found.</p>';
 }
@@ -114,45 +119,60 @@ function digestFragments(a,enzymeName){
   return fragments.sort((x,y)=>y-x);
 }
 function renderGel(a){
-  const enzyme=$("#enzymeSelect").value,fragments=digestFragments(a,enzyme),cuts=fragments.length?fragments.length-1:0;
+  const enzyme=$("#enzymeSelect").value||state.selectedEnzyme,fragments=digestFragments(a,enzyme),cuts=fragments.length?fragments.length-1:0;
   $("#digestStats").innerHTML=[["Fragments",fragments.length],["Cut sites",cuts],["Total bp",a.length]].map(([k,v])=>`<span class="digest-chip">${k}: <strong>${v}</strong></span>`).join("");
   if(!fragments.length){$("#gelStage").innerHTML='<p class="empty-state">No fragment data.</p>';$("#fragmentList").innerHTML="";return;}
-  const max=Math.max(...fragments),min=Math.min(...fragments),W=540,H=230,laneX=235,laneW=70,top=18,bottom=H-24;
-  const bands=fragments.map((size,i)=>{const spread=Math.log(max/min);const y=top+(spread===0?(i/Math.max(1,fragments.length-1)):(Math.log(max/size)/spread))* (bottom-top);return `<rect class="gel-band" x="${laneX+9}" y="${y}" width="${laneW-18}" height="${Math.max(2,Math.min(7,2+size/max*5))}" rx="2"/><text class="gel-label" x="${laneX-12}" y="${y+4}" text-anchor="end">${size} bp</text>`;}).join("");
-  $("#gelStage").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schematic virtual gel lane"><text class="gel-label" x="${laneX+laneW/2}" y="12" text-anchor="middle">${escapeHTML(enzyme)}</text><rect class="gel-lane" x="${laneX}" y="${top}" width="${laneW}" height="${bottom-top}" rx="7"/>${bands}</svg>`;
-  $("#fragmentList").innerHTML=fragments.map((size,i)=>`<span class="fragment-chip">Fragment ${i+1}: <strong>${size} bp</strong></span>`).join("");
+  const W=600,H=205,top=34,bottom=178,ladderX=78,ladderW=46,laneX=270,laneW=76;
+  const ladderSizes=[1000,500,250,100],yFor=size=>top+Math.max(0,Math.min(1,Math.log(1000/Math.max(100,Math.min(1000,size)))/Math.log(10)))*(bottom-top);
+  const ladder=ladderSizes.map(size=>`<line class="gel-ladder-band" x1="${ladderX+7}" x2="${ladderX+ladderW-7}" y1="${yFor(size)}" y2="${yFor(size)}"/><text class="gel-ladder-label" x="${ladderX-10}" y="${yFor(size)+4}" text-anchor="end">${size}</text>`).join("");
+  const max=Math.max(...fragments),min=Math.min(...fragments);
+  const bands=fragments.map(size=>{const ratio=max===min?0.5:Math.log(max/size)/Math.log(max/min),y=top+ratio*(bottom-top);return `<rect class="gel-band" x="${laneX+10}" y="${y}" width="${laneW-20}" height="5" rx="2"/><text class="gel-label" x="${laneX+laneW+13}" y="${y+4}">${size.toLocaleString()} bp</text>`;}).join("");
+  $("#gelStage").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Virtual gel with reference DNA ladder and digest lane"><text class="gel-lane-title" x="${ladderX+ladderW/2}" y="20" text-anchor="middle">Ladder</text><rect class="gel-lane ladder-lane" x="${ladderX}" y="${top}" width="${ladderW}" height="${bottom-top}" rx="6"/>${ladder}<text class="gel-lane-title" x="${laneX+laneW/2}" y="20" text-anchor="middle">${escapeHTML(enzyme)}</text><rect class="gel-lane" x="${laneX}" y="${top}" width="${laneW}" height="${bottom-top}" rx="7"/>${bands}</svg>`;
+  $("#fragmentList").innerHTML=fragments.map((size,i)=>`<span class="fragment-chip">Fragment ${i+1}: <strong>${size.toLocaleString()} bp</strong></span>`).join("");
 }
 function renderAll(){
   const a=state.analysis;if(!a)return;
-  const summary=generateSummary(a,{language:state.language});
-  $("#summaryTitle").textContent=summary.title;$("#summaryText").textContent=summary.text;
-  summaryHighlights(a,summary);renderKpis(a);renderGC(a);renderMap(a);renderProtein(a);renderGel(a);
+  summaryHighlights(a);renderKpis(a);renderGC(a);renderMap(a);renderProtein(a);renderGel(a);
+  document.querySelectorAll("#results .panel").forEach((card,index)=>{card.classList.remove("reveal");if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)scheduleElement(card,()=>card.classList.add("reveal"),index*45);else card.classList.add("reveal");});
 }
-function runAnalysis(){
+function showToast(message){const toast=$("#toast");if(!toast)return;toast.textContent=message;toast.classList.add("show");scheduleElement(toast,()=>toast.classList.remove("show"),2000);}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function runAnalysis({scroll=true}={}){
   const raw=$("#sequenceInput").value;
   if(!raw.trim()){setStatus(t("empty"),"error");const input=$("#sequenceInput");input.classList.add("shake");scheduleElement(input,()=>input.classList.remove("shake"),350);return;}
-  const button=$("#analyzeButton");button.disabled=true;button.classList.add("laser-scan");
+  const button=$("#analyzeButton"),label=button.querySelector(".button-label"),spinner=button.querySelector(".button-spinner"),scan=$("#sequenceBox"),reduced=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  button.disabled=true;button.classList.add("is-loading");spinner.hidden=false;scan.classList.toggle("scanning",!reduced);
+  const originalLabel=label.textContent;
   try{
-    state.analysis=analyzeDNA(raw,{sixFrame:true,minOrfLength:0,coordinateStyle:"strand",sortBy:"genomic"});
-    state.activeORF=null;$("#results").hidden=false;renderAll();setStatus("Analysis complete · sequence processed locally.","success");
-    $("#results").scrollIntoView({behavior:"smooth",block:"start"});
+    label.textContent=state.language==="bn"?"Sequence পরিষ্কার হচ্ছে…":"Cleaning sequence…";await wait(reduced?0:220);
+    label.textContent=state.language==="bn"?"GC% হিসাব হচ্ছে…":"Calculating GC%…";await wait(reduced?0:220);
+    label.textContent=state.language==="bn"?"৬টি frame scan হচ্ছে…":"Scanning 6 frames…";await wait(reduced?0:360);
+    state.analysis=analyzeDNA(raw,{sixFrame:true,minOrfLength:0,coordinateStyle:"strand",sortBy:"genomic"});state.activeORF=null;
+    const firstCut=state.analysis.restrictionSites.find(site=>site.hits.length>0);state.selectedEnzyme=firstCut?.name||ENZYMES[0]?.name||"";$("#enzymeSelect").value=state.selectedEnzyme;
+    $("#results").hidden=false;renderAll();setStatus("Analysis complete · sequence processed locally.","success");
+    if(scroll)$("#results").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
   }catch(error){setStatus(error instanceof Error?error.message:"Analysis failed.","error");}
-  finally{button.disabled=false;button.classList.remove("laser-scan");}
+  finally{scan.classList.remove("scanning");button.disabled=false;button.classList.remove("is-loading");spinner.hidden=true;label.textContent=originalLabel;}
 }
 function init(){
-  $("#sampleButton").addEventListener("click",()=>{$("#sequenceInput").value=SAMPLE;setStatus("Sample sequence loaded.");});
-  $("#analyzeButton").addEventListener("click",runAnalysis);
-  $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";setLanguage();});
+  $("#sampleButton").addEventListener("click",()=>loadSample("digest"));
+  document.querySelectorAll("[data-sample]").forEach(pill=>pill.addEventListener("click",()=>loadSample(pill.dataset.sample)));
+  $("#analyzeButton").addEventListener("click",()=>runAnalysis());
+  $("#languageToggle").addEventListener("click",()=>{state.language=state.language==="en"?"bn":"en";state.summaryLanguage=state.language;setLanguage();});
   $("#themeToggle").addEventListener("click",()=>setTheme(document.body.dataset.theme==="dark"?"light":"dark"));
   $(".tabs").addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);});
   $("#oneLetter").addEventListener("click",()=>{state.proteinFormat="one";if(state.analysis)renderProtein(state.analysis);});
   $("#threeLetter").addEventListener("click",()=>{state.proteinFormat="three";if(state.analysis)renderProtein(state.analysis);});
-  $("#copySummary").addEventListener("click",async()=>{const summary=state.analysis&&generateSummary(state.analysis,{language:state.language});const ok=await copyText(summary?.text,{onSuccess:()=>setStatus(t("copySuccess"),"success"),onError:()=>setStatus(t("copyError"),"error")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
+  $("#summaryLanguageEn").addEventListener("click",()=>{state.summaryLanguage="en";if(state.analysis)summaryHighlights(state.analysis);});
+  $("#summaryLanguageBn").addEventListener("click",()=>{state.summaryLanguage="bn";if(state.analysis)summaryHighlights(state.analysis);});
+  $("#copySummary").addEventListener("click",async()=>{const ok=await copyText($("#summaryText").textContent,{onSuccess:()=>showToast(state.summaryLanguage==="bn"?"সামারি কপি হয়েছে।":"Summary copied."),onError:()=>showToast("Could not copy summary.")});if(ok){const button=$("#copySummary");button.classList.add("splash-pop");scheduleElement(button,()=>button.classList.remove("splash-pop"),550);}});
   $("#enzymeSelect").innerHTML=ENZYMES.map(e=>`<option value="${e.name}">${e.name} · ${e.motif}</option>`).join("");
-  $("#enzymeSelect").addEventListener("change",()=>state.analysis&&renderGel(state.analysis));
-  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));
-  setTheme("light");setLanguage();
-  $("#sequenceInput").value=SAMPLE;
-  registerServiceWorker();
+  $("#enzymeSelect").addEventListener("change",()=>{state.selectedEnzyme=$("#enzymeSelect").value;if(state.analysis)renderGel(state.analysis);});
+  disposeIndicator=observeTabIndicator($(".tabs"),$("#tabIndicator"));setTheme("light");setLanguage();$("#sequenceInput").value=SAMPLE;registerServiceWorker();void runAnalysis({scroll:false});
+}
+function loadSample(name){
+  $("#sequenceInput").value=SAMPLES[name]||SAMPLE;
+  document.querySelectorAll("[data-sample]").forEach(pill=>pill.classList.toggle("active",pill.dataset.sample===name));
+  setStatus("Sample loaded · ready to analyze.");void runAnalysis({scroll:false});
 }
 init();
