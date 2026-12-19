@@ -1,8 +1,31 @@
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve("dist");
+const sourceRoot = path.resolve("web");
 const read = relative => readFile(path.join(root, relative), "utf8");
+async function walkFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(entry => {
+    const absolute = path.join(directory, entry.name);
+    return entry.isDirectory() ? walkFiles(absolute) : [absolute];
+  }));
+  return nested.flat();
+}
+const demoMarkers = ["Insulin","GFP Core","Digest Demo","Human beta-globin","sample-pills","sample-pill","data-sample","sampleButton","loadSample","SAMPLES","const SAMPLE"];
+async function assertNoDemoContent(directory, label) {
+  const files = await walkFiles(directory);
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    for (const marker of demoMarkers) {
+      if (source.includes(marker)) throw new Error(label + " contains demo/sample marker " + marker + " in " + path.relative(directory, file));
+    }
+  }
+  return files;
+}
+const sourceFiles = await assertNoDemoContent(sourceRoot, "web/");
+const distFiles = await assertNoDemoContent(root, "dist/");
+console.log("Demo-free source and production output:", sourceFiles.length, "web files;", distFiles.length, "dist files.");
 const html = await read("index.html");
 const app = await read("app.js");
 const sw = await read("sw.js");
@@ -15,7 +38,6 @@ if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("in
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
 const frontendSource = app + html;
 for (const token of ["sixFrameToggle","sixFrame:state.sixFrame","downloadLabReport","printReport","gc-tooltip-pill","map-axis-labels","map-cut-pin","gel-ladder-band","Cleaning sequence","Calculating GC%","Scanning 6 frames","seq-box","Analyze Sequence","tab-btn-overview","fastaUploadButton","fastaFileInput","Paste DNA sequence or FASTA (>header)..."]) if (!frontendSource.includes(token)) throw new Error("Frontend regression: missing " + token);
-for (const demoToken of ["Insulin","GFP Core","Digest Demo","Human beta-globin","sample-pills","data-sample","sampleButton","loadSample","SAMPLES","const SAMPLE"]) if (frontendSource.includes(demoToken)) throw new Error("Production frontend contains demo/sample data: " + demoToken);
 if (!html.includes('accept=".fasta,.fa,.fna,.fas,.txt,text/plain"') || html.includes('id="sequenceInput" value=')) throw new Error("FASTA upload or empty initial sequence input contract failed.");
 if (app.includes('void runAnalysis({scroll:false})')) throw new Error("Frontend must not auto-run analysis on initial load.");
 if (html.includes('id="sampleButton"') || html.includes('class="sample-pill"')) throw new Error("Sample quick-load controls must not appear in production UI.");
