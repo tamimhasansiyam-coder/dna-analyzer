@@ -204,17 +204,34 @@ export function createDNALab(options){
     q("#mutationBases").textContent=String(result.changedBases);q("#mutationAAChanges").textContent=String(result.aaDifferences??0);
     const c=result.codonChange;
     q("#mutationAA").textContent=c?("Codon "+c.index+": "+c.referenceCodon+" ("+c.referenceAA+") → "+c.sampleCodon+" ("+c.sampleAA+")"):(result.type==="Frameshift"||result.type==="In-frame Indel"?text("frameAltered"):text("noAAChange"));
-    const a=result.alignment,cap=240,from=0,to=Math.min(cap,a.columns);
-    let ref="",alt="",bars="",refPos=0,altPos=0;
-    for(let i=from;i<to;i++){
+    const a=result.alignment,cap=240,n=Math.min(cap,a.columns),refMap=new Map(),sampleMap=new Map();
+    let rp=0,sp=0,ref="",alt="",markers="";
+    for(let i=0;i<n;i++){
       const x=a.reference[i],y=a.sample[i],same=x===y,cl=same?"same":x==="-"||y==="-"?"gap":"change";
-      if(x!=="-")refPos++;if(y!=="-")altPos++;
+      if(x!=="-"){refMap.set(rp,i);rp++;}if(y!=="-"){sampleMap.set(sp,i);sp++;}
       const selected=selectedAlignmentColumn===i?" selected":"";
-      ref+="<span class='lab-base "+(x==="-"?"gap":cl)+selected+"' data-col='"+i+"' data-seq='reference' data-pos='"+refPos+"'>"+x+"</span>";
-      alt+="<span class='lab-base "+(y==="-"?"gap":cl)+selected+"' data-col='"+i+"' data-seq='sample' data-pos='"+altPos+"'>"+y+"</span>";
-      bars+="<span class='lab-diff "+cl+"'></span>";
+      ref+="<span class='lab-base "+(x==="-"?"gap":cl)+selected+"' data-col='"+i+"' data-seq='reference' data-pos='"+Math.max(1,rp)+"'>"+x+"</span>";
+      alt+="<span class='lab-base "+(y==="-"?"gap":cl)+selected+"' data-col='"+i+"' data-seq='sample' data-pos='"+Math.max(1,sp)+"'>"+y+"</span>";
+      markers+="<span class='lab-marker "+cl+"' aria-label='"+(same?"match":"difference")+"'>"+(same?"·":x==="-"||y==="-"?"−":"×")+"</span>";
     }
-    q("#mutationAlignment").innerHTML="<div class='lab-align-row'><b>"+text("refShort")+"</b><div>"+ref+"</div></div><div class='lab-align-row'><b>"+text("sampleShort")+"</b><div>"+alt+"</div></div><div class='lab-align-bars'>"+bars+"</div>"+(a.columns>cap?"<p class='lab-note'>"+text("alignmentLimit")+" "+cap+" "+text("alignmentColumns")+".</p>":"");
+    const aaTrack=(sequence,positions,otherSequence)=>{
+      const codons=translateDNAFrame1(sequence).codons,other=translateDNAFrame1(otherSequence).codons;
+      let out="";
+      codons.forEach((codon,index)=>{
+        const cols=[0,1,2].map(k=>positions.get(index*3+k)).filter(v=>v!==undefined);
+        if(!cols.length)return;
+        const start=Math.min(...cols)+1,end=Math.max(...cols)+2,aa=CODONS[codon]||"Xaa",changed=aa!==(CODONS[other[index]]||"");
+        out+="<span class='lab-aa-pill "+(changed?"changed":"")+"' style='grid-column:"+start+" / "+end+"'>"+aa+"</span>";
+      });
+      return out;
+    };
+    const aaRow=(label,content)=>"<div class='lab-align-aa-row'><b>"+label+"</b><div class='lab-align-track'>"+content+"</div></div>";
+    const baseRow=(label,content,kind)=>"<div class='lab-align-row "+kind+"'><b>"+label+"</b><div class='lab-align-track'>"+content+"</div></div>";
+    const aaRef=aaTrack(q("#mutationReference").value,refMap,q("#mutationSample").value);
+    const aaAlt=aaTrack(q("#mutationSample").value,sampleMap,q("#mutationReference").value);
+    q("#mutationAlignment").innerHTML="<div class='lab-align-scroll'><div class='lab-align-inner' style='--columns:"+n+"'>"+
+      aaRow("REF AA",aaRef)+baseRow(text("refShort"),ref,"ref")+baseRow("MATCH",markers,"markers")+baseRow(text("sampleShort"),alt,"sample")+aaRow("SAMPLE AA",aaAlt)+
+      "</div></div>"+(a.columns>cap?"<p class='lab-note'>"+text("alignmentLimit")+" "+cap+" "+text("alignmentColumns")+".</p>":"");
     q("#mutationNote").textContent=text("alignmentNote");
     q("#mutationAlignment").querySelectorAll("[data-col]").forEach(cell=>cell.addEventListener("click",()=>{selectedAlignmentColumn=Number(cell.dataset.col);q("#mutationEditTarget").value=cell.dataset.seq;q("#mutationEditPosition").value=Math.max(1,Number(cell.dataset.pos)||1);renderMutation();}));
     q("#mutationReferenceAA").textContent=result.referenceTranslation.aminoAcids.join("–")||"—";
