@@ -1,3 +1,4 @@
+import { validateSequence } from "../dna_engine.js";
 const CODONS = {
   TTT:"Phe",TTC:"Phe",TTA:"Leu",TTG:"Leu",TCT:"Ser",TCC:"Ser",TCA:"Ser",TCG:"Ser",TAT:"Tyr",TAC:"Tyr",TAA:"STOP",TAG:"STOP",TGT:"Cys",TGC:"Cys",TGA:"STOP",TGG:"Trp",
   CTT:"Leu",CTC:"Leu",CTA:"Leu",CTG:"Leu",CCT:"Pro",CCC:"Pro",CCA:"Pro",CCG:"Pro",CAT:"His",CAC:"His",CAA:"Gln",CAG:"Gln",CGT:"Arg",CGC:"Arg",CGA:"Arg",CGG:"Arg",
@@ -24,14 +25,7 @@ const TEXT = {
   bn:{back:"← Analyzer",title:"DNA Lab Workspace",intro:"DNA structure, mutation এবং gene expression-এর interactive visual model.",helix:"Rotating DNA helix",mutation:"Mutation ও alignment",expression:"Gene expression",sequence:"DNA sequence (5′ → 3′)",offset:"১২-bp window শুরু",twist:"Helix twist",play:"চালু",pause:"থামান",windowGC:"Window GC%",windowHB:"Window H-bonds",windowLength:"Window length",fullGC:"সম্পূর্ণ sequence GC%",fullHB:"সম্পূর্ণ H-bonds",fullLength:"সম্পূর্ণ sequence",windowNote:"Window metrics শুধু বর্তমানে আঁকা ১২টি base pair-এর জন্য। Full-sequence metrics সম্পূর্ণ input sequence-এর জন্য।",preset:"Variant preset",reference:"Reference DNA",sample:"Sample DNA",compare:"Variant তুলনা",variant:"Variant classification",changed:"পরিবর্তিত base",aaChange:"Frame +1 translation",alignment:"Global alignment (Needleman–Wunsch)",alignmentNote:"Nucleotide row-তে gap column-সহ true global alignment দেখানো হয়; একই index ধরে তুলনা নয়। Frame +1 amino-acid difference positional count, protein alignment নয়; indel-এর পরের count কেবল বর্ণনামূলক।",exon1:"Exon 1",intron:"Intron",exon2:"Exon 2",pre:"Pre-mRNA",mature:"Mature mRNA",protein:"Protein",stage:"ধাপ",transcription:"Transcription",splicing:"RNA splicing",translation:"Translation",speed:"গতি",progress:"অগ্রগতি",preLength:"Pre-mRNA length",matureLength:"Mature mRNA length",aaCount:"STOP-এর আগে amino acid",modelNote:"একই transcript সব ধাপে ব্যবহৃত: ৬ nt + ৬ nt + ৯ nt = ২১ nt pre-mRNA; ৬-nt intron বাদে ১৫ nt mature mRNA।",stage1:"RNA polymerase তিনটি region transcribe করে pre-mRNA তৈরি করে।",stage2:"সম্পূর্ণ ৬-nt intron বাদ যায়; Exon 1 ও Exon 2 যুক্ত হয়।",stage3:"Ribosome mature mRNA-কে codon ধরে পড়ে এবং UAG-এ থামে।",educational:"শুধু শিক্ষামূলক মডেল · চিকিৎসা সিদ্ধান্তের জন্য নয়",nucleus:"কোষকেন্দ্র",cytoplasm:"সাইটোপ্লাজম",premRNA:"pre-mRNA · ২১ nt",intronExcised:"intron অপসারিত",ribosome:"রাইবোসোম",editTarget:"সম্পাদনার লক্ষ্য",position:"Base position",replacement:"Replacement base",substitute:"পরিবর্তন",insert:"Insert",delete:"Delete",lengthChange:"দৈর্ঘ্য পরিবর্তন",transcriptIntegrity:"Transcript-এর অখণ্ডতা",expressionMetrics:"Gene expression metrics",refFrame:"Reference · Frame +1",sampleFrame:"Sample · Frame +1",aaDiff:"Frame +1 AA differences (positional)",refShort:"REF",sampleShort:"SAMPLE",alignmentLimit:"প্রথম",alignmentColumns:"alignment column দেখানো হচ্ছে",noAAChange:"Frame +1-এ amino-acid পরিবর্তন নেই",frameAltered:"Indel-এর কারণে reading frame পরিবর্তিত"}
 };
 export function validateDNASequence(value,{language="en",field="DNA"}={}){
-  const sequence=String(value??"").replace(/\s+/g,"").toUpperCase();
-  const invalid=[...sequence].map((character,index)=>({character,position:index+1})).filter(item=>!"ATGC".includes(item.character));
-  if(!sequence)throw new Error(language==="bn"?"একটি "+field+" sequence দিন।":"Enter a "+field+" sequence.");
-  if(invalid.length){
-    const details=invalid.map(item=>(language==="bn"? "'"+item.character+"' (অবস্থান "+item.position+")":"'"+item.character+"' at "+item.position)).join(", ");
-    throw new Error(language==="bn"? "অবৈধ DNA sequence: "+details+"। শুধু A, T, G, C গ্রহণযোগ্য.":"Invalid DNA sequence: "+details+". Only A, T, G, C are allowed.");
-  }
-  return sequence;
+  return validateSequence(value,{mode:"DNA",language});
 }
 export function normalizeDNA(value,options={}){return validateDNASequence(value,options);}
 export function translateDNAFrame1(value){
