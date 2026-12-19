@@ -113,14 +113,15 @@ function switchWorkspace(name){
   const labToggle=$("#dnaLabToggle");if(labToggle)labToggle.setAttribute("aria-pressed",String(lab));
 }
 function summaryHighlights(a){
+  const lengthUnit=a.mode==="RNA"?"nt":"bp",molecule=a.mode==="RNA"?"RNA":"DNA";
   const gcLabel=a.gc>=50?(state.language==="bn"?"GC বেশি":"GC-rich"):(state.language==="bn"?"GC ভারসাম্যপূর্ণ":"Balanced GC");
   const cleanLabel=a.ambiguousCount?(state.language==="bn"?"Ambiguous":"Ambiguous"):(state.language==="bn"?"পরিষ্কার":"Clean");
   const enzymeCount=a.restrictionSites.length;
   $("#summaryHighlights").innerHTML=[gcLabel,cleanLabel,(state.language==="bn"?`${enzymeCount}টি enzymes`:`${enzymeCount} enzymes`)].map(label=>`<span class="summary-pill">${escapeHTML(label)}</span>`).join("");
   const names=a.restrictionSites.map(site=>site.name).join(", ");
   $("#summaryText").textContent=state.language==="bn"
-    ? `${a.length} bp DNA sequence-এ GC content ${a.gc.toFixed(1)}%। এতে ${a.orfs.length}টি complete ORF এবং ${enzymeCount}টি restriction enzyme-এর cut site পাওয়া গেছে${names?` (${names})`:""}।`
-    : `This ${a.length} bp DNA sequence has ${a.gc.toFixed(1)}% GC content, ${a.orfs.length} complete ORFs and cut sites for ${enzymeCount} restriction enzymes${names?` (${names})`:""}.`;
+    ? `${a.length} ${lengthUnit} ${molecule} sequence-এ GC content ${a.gc.toFixed(1)}%। এতে ${a.orfs.length}টি complete ORF এবং ${enzymeCount}টি restriction enzyme-এর cut site পাওয়া গেছে${names?` (${names})`:""}।`
+    : `This ${a.length} ${lengthUnit} ${molecule} sequence has ${a.gc.toFixed(1)}% GC content, ${a.orfs.length} complete ORFs and cut sites for ${enzymeCount} restriction enzymes${names?` (${names})`:""}.`;
   $("#summaryTitle").textContent=state.language==="bn"?"স্মার্ট অ্যানালাইসিস সামারি":"Smart Analysis Summary";
 }
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -144,7 +145,7 @@ function gcWindows(sequence){
   return {rows,windowSize};
 }
 function renderGC(a){
-  const {rows,windowSize}=gcWindows(a.sequence);$("#gcWindowLabel").textContent=windowSize+" "+t("gcWindow");
+  const {rows,windowSize}=gcWindows(a.sequence);$("#gcWindowLabel").textContent=windowSize+" "+(a.mode==="RNA"?"nt window":t("gcWindow"));
   if(!rows.length){$("#gcChart").innerHTML='<p class="empty-state">No GC profile available.</p>';return;}
   const W=760,H=190,L=38,R=12,T=12,B=28,innerW=W-L-R,innerH=H-T-B;
   const x=i=>L+(rows.length===1?innerW/2:i/(rows.length-1)*innerW),y=v=>T+(100-v)/100*innerH;
