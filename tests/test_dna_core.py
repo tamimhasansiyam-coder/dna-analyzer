@@ -48,6 +48,15 @@ class SequenceCoreTests(unittest.TestCase):
         self.assertAlmostEqual(protein_molecular_weight("A"), 89.09, places=2)
         self.assertAlmostEqual(protein_molecular_weight("AA"), 160.165, places=2)
 
+    def test_unknown_residue_mass_is_not_silently_underestimated(self):
+        with self.assertRaises(ValueError):
+            protein_molecular_weight("MX")
+
+    def test_report_marks_unknown_residue_mass_unavailable(self):
+        report = analyze_sequence("ATGNNNTAA")
+        self.assertIn("Molecular Weight", report)
+        self.assertIn("Unavailable: unresolved amino-acid residue(s) (X)", report)
+
     def test_gc_expected_for_ambiguous_base(self):
         report = analyze_sequence("GCN")
         self.assertIn("Expected GC content: 83.33%", report)
