@@ -40,7 +40,7 @@ const requiredFiles = ["index.html","dna-lab-simulators.html","theme.css","anima
 for (const relative of requiredFiles) { await access(path.join(root, relative)); console.log("OK", relative); }
 
 if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
-if (!app.includes("createDNALab") || !app.includes("dnaLab?.setLanguage")) throw new Error("DNA Lab must use the shared app language controller.");
+if (!app.includes("syncEmbeddedLabLanguage") || !app.includes("dnaLabFrame?.contentWindow?.setLabLanguage?.(state.language)")) throw new Error("DNA Lab must use the shared app language controller.");
 if (labPage.includes('id="btnEn"') || labPage.includes('id="btnBn"') || labPage.includes('class="header"') || !app.includes("setLabLanguage?.(state.language)")) throw new Error("DNA Lab must not duplicate the global header/language switcher.");
 if (!labPage.includes("ATGGTGCACCTGACTCCTGAGGAGAAG") || !labPage.includes("ATGGTGCACCTGACTCCTGTGGAGAAG") || labPage.includes("ATGGTGCTCACTGACTCCTGAGGAGAAG")) throw new Error("Scientifically correct HBB Sickle Cell preset sequences are missing.");
 if (!labPage.includes("selectedPos = 19") || !labPage.includes("Pos ${pos}: ${a} → ${b}")) throw new Error("HBB nucleotide 20 A → T must be selected in the mutation alignment.");
