@@ -1,0 +1,27 @@
+{
+  "sequences": [
+    {"id":"all_iupac","sequence":"ACGTRYSWKMBDHVN","expect_valid":true,"check_orfs":false},
+    {"id":"digits_invalid","sequence":"ATG123","expect_valid":false,"check_orfs":false},
+    {"id":"nested_orfs","sequence":"ATGATGGCTTAA","expect_valid":true,"check_orfs":true},
+    {"id":"reverse_orf","sequence":"TTATTTCAT","expect_valid":true,"check_orfs":true},
+    {"id":"mixed_strand_sort","sequence":"ATGGCTTAATTATTTCAT","expect_valid":true,"check_orfs":true},
+    {"id":"ambiguous_gc_tm","sequence":"GCNATGRYSWKMBDHVN","expect_valid":true,"check_orfs":false}
+  ],
+  "codons": [
+    {"codon":"CTN","expected":"L"},
+    {"codon":"TAR","expected":"*"},
+    {"codon":"ATN","expected":"X"},
+    {"codon":"NNN","expected":"X"}
+  ],
+  "translations": [
+    {"sequence":"ATGGCTTAAGGT","expected":"MA"},
+    {"sequence":"ATGNNNTAA","expected":"MX"},
+    {"sequence":"ATGGCNTAA","expected":"MA"}
+  ],
+  "proteins": [
+    {"sequence":"A","expected_da":89.09},
+    {"sequence":"AA","expected_da":160.165},
+    {"sequence":"MX","expected_da":null},
+    {"sequence":"","expected_da":0.0}
+  ]
+}

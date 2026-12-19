@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="dna-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E1C33" />
+      <stop offset="55%" stop-color="#091323" />
+      <stop offset="100%" stop-color="#060D1A" />
+    </linearGradient>
+    <linearGradient id="dna-teal-top" x1="168" y1="74" x2="296" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E6F6" />
+      <stop offset="65%" stop-color="#00BDD4" />
+      <stop offset="100%" stop-color="#00738A" />
+    </linearGradient>
+    <linearGradient id="dna-teal-mid" x1="340" y1="205" x2="170" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00738A" />
+      <stop offset="28%" stop-color="#00E6F6" />
+      <stop offset="68%" stop-color="#00BDD4" />
+      <stop offset="100%" stop-color="#00738A" />
+    </linearGradient>
+    <linearGradient id="dna-pri-top" x1="344" y1="74" x2="168" y2="255" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="70%" stop-color="#F3F8FC" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+    <linearGradient id="dna-pri-bot" x1="185" y1="290" x2="344" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8C7D6" />
+      <stop offset="45%" stop-color="#F3F8FC" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#dna-bg)" />
+  <rect x="18" y="18" width="476" height="476" rx="100" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4" />
+  <g class="rungs">
+    <rect x="180" y="96" width="60" height="14" rx="7" fill="#00E3F5" />
+    <rect x="256" y="96" width="76" height="14" rx="7" fill="#FFFFFF" />
+    <rect x="196" y="124" width="44" height="14" rx="7" fill="#00A6BC" opacity="0.72" />
+    <rect x="246" y="124" width="74" height="14" rx="7" fill="#FFFFFF" />
+    <rect x="200" y="196" width="54" height="14" rx="7" fill="#FFFFFF" />
+    <rect x="266" y="196" width="50" height="14" rx="7" fill="#00E3F5" />
+    <rect x="178" y="224" width="54" height="14" rx="7" fill="#FFFFFF" opacity="0.65" />
+    <rect x="244" y="224" width="88" height="14" rx="7" fill="#00E3F5" opacity="0.75" />
+    <rect x="176" y="252" width="106" height="14" rx="7" fill="#FFFFFF" />
+    <rect x="292" y="252" width="44" height="14" rx="7" fill="#00BBD2" opacity="0.72" />
+    <rect x="182" y="280" width="62" height="14" rx="7" fill="#FFFFFF" />
+    <rect x="256" y="280" width="76" height="14" rx="7" fill="#00E3F5" />
+    <rect x="200" y="308" width="48" height="14" rx="7" fill="#FFFFFF" opacity="0.6" />
+    <rect x="262" y="308" width="54" height="14" rx="7" fill="#00E3F5" opacity="0.7" />
+    <rect x="196" y="378" width="54" height="14" rx="7" fill="#00BBD2" opacity="0.72" />
+    <rect x="264" y="378" width="54" height="14" rx="7" fill="#FFFFFF" />
+    <rect x="180" y="406" width="88" height="14" rx="7" fill="#00E3F5" />
+    <rect x="282" y="406" width="50" height="14" rx="7" fill="#FFFFFF" />
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M174 82 C174 150, 338 176, 338 256" stroke="url(#dna-teal-top)" stroke-width="28" fill="none" />
+    <path d="M174 256 C174 336, 338 362, 338 430" stroke="url(#dna-pri-bot)" stroke-width="28" fill="none" />
+    <path d="M338 82 C338 150, 174 176, 174 256" stroke="url(#dna-pri-top)" stroke-width="28" fill="none" />
+    <path d="M338 256 C338 336, 174 362, 174 430" stroke="url(#dna-teal-mid)" stroke-width="28" fill="none" />
+  </g>
+</svg>

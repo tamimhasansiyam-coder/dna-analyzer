@@ -1,0 +1,12 @@
+{
+  "name": "dna-analyzer-v3",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:js": "node --test tests/js_engine.test.mjs tests/dna_lab.test.mjs",
+    "check:frontend": "node --check web/app.js && node --check web/dna_lab.js && node --check web/ui_animations.js && node --check web/sw.js && node --check scripts/build_web.mjs && node --check scripts/verify_web_build.mjs",
+    "build:web": "npm run check:frontend && npm run test:js && node scripts/build_web.mjs && node scripts/verify_web_build.mjs",
+    "verify:web": "node scripts/verify_web_build.mjs",
+    "test:browser": "node tests/browser_smoke.mjs"
+  }
+}
