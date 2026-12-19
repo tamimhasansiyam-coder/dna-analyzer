@@ -618,6 +618,33 @@
     let lang = "bn";
     const $ = (id) => document.getElementById(id);
     const t = () => I18N[lang];
+    function validateLabDNA(raw, field = "DNA") {
+      const sequence = String(raw ?? "").replace(/\\s+/g, "").toUpperCase();
+      const invalid = [...sequence].map((character, index) => ({ character, position:index + 1 }))
+        .filter(item => !"ATGC".includes(item.character));
+      if (!sequence) throw new Error(lang === "bn" ? field + " sequence দিন।" : "Enter the " + field + " sequence.");
+      if (invalid.length) {
+        const details = invalid.map(item => lang === "bn"
+          ? "'" + item.character + "' (অবস্থান " + item.position + ")"
+          : "'" + item.character + "' at " + item.position).join(", ");
+        throw new Error(lang === "bn"
+          ? "অবৈধ DNA sequence: " + details + "। শুধু A, T, G, C গ্রহণযোগ্য।"
+          : "Invalid DNA sequence: " + details + ". Only A, T, G, C are allowed.");
+      }
+      return sequence;
+    }
+    function setLabFieldError(input, message) {
+      const host = input.parentElement;
+      let error = host.querySelector(".lab-validation-error");
+      if (!error) {
+        error = document.createElement("p");
+        error.className = "lab-validation-error";
+        error.style.cssText = "color:#f43f5e;font-size:.78rem;font-weight:700;margin-top:6px;line-height:1.45";
+        host.appendChild(error);
+      }
+      error.textContent = message || "";
+      error.hidden = !message;
+    }
 
     function setPlayIcon(el, playing) {
       el.innerHTML = playing
@@ -777,11 +804,17 @@
     }
 
     $("hSeqInput").addEventListener("input", (e) => {
-      hSeq = e.target.value.toUpperCase().replace(/[^ATGC]/g, "");
-      e.target.value = hSeq;
-      const found = [...$("hPreset").options].find((o) => o.value === hSeq);
-      $("hPreset").value = found ? found.value : "__custom__";
-      updateHelixMetrics(); drawHelix();
+      hSeq = e.target.value.toUpperCase();
+      $("hPreset").value = "__custom__";
+      try {
+        hSeq = validateLabDNA(hSeq, "Helix DNA");
+        setLabFieldError(e.target, "");
+        updateHelixMetrics(); drawHelix();
+      } catch (error) {
+        setLabFieldError(e.target, error.message);
+        $("hGc").textContent = "—"; $("hBonds").textContent = "—"; $("hLen").textContent = "—";
+        hCtx.clearRect(0, 0, $("helixStage").width, $("helixStage").height);
+      }
     });
     $("hPreset").addEventListener("change", (e) => {
       if (e.target.value === "__custom__") return;
@@ -810,6 +843,19 @@
     }
 
     function renderAlignment() {
+      try {
+        refSeq = validateLabDNA(refSeq, "Reference DNA");
+        sampleSeq = validateLabDNA(sampleSeq, "Sample DNA");
+        setLabFieldError($("refInput"), "");
+        setLabFieldError($("sampleInput"), "");
+      } catch (error) {
+        $("mType").textContent = lang === "bn" ? "ইনপুট ত্রুটি" : "Input error";
+        $("mBaseDiff").textContent = "—"; $("mAADiff").textContent = "—";
+        $("posInfo").textContent = error.message;
+        $("alignGrid").innerHTML = "";
+        setLabFieldError(refSeq && /Reference/.test(error.message) ? $("refInput") : $("sampleInput"), error.message);
+        return;
+      }
       const maxLen = Math.max(refSeq.length, sampleSeq.length);
       const refAA = translate3(refSeq);
       const sampAA = translate3(sampleSeq);
@@ -892,8 +938,8 @@
     });
     $("editSampleBtn").addEventListener("click", () => { editTarget = "sample"; $("editSampleBtn").classList.add("active"); $("editRefBtn").classList.remove("active"); renderAlignment(); });
     $("editRefBtn").addEventListener("click", () => { editTarget = "ref"; $("editRefBtn").classList.add("active"); $("editSampleBtn").classList.remove("active"); renderAlignment(); });
-    $("refInput").addEventListener("input", (e) => { refSeq = e.target.value.toUpperCase().replace(/[^ATGC]/g, ""); e.target.value = refSeq; $("mPreset").value = "custom"; renderAlignment(); });
-    $("sampleInput").addEventListener("input", (e) => { sampleSeq = e.target.value.toUpperCase().replace(/[^ATGC]/g, ""); e.target.value = sampleSeq; $("mPreset").value = "custom"; renderAlignment(); });
+    $("refInput").addEventListener("input", (e) => { refSeq = e.target.value.toUpperCase(); $("mPreset").value = "custom"; renderAlignment(); });
+    $("sampleInput").addEventListener("input", (e) => { sampleSeq = e.target.value.toUpperCase(); $("mPreset").value = "custom"; renderAlignment(); });
 
     const mutateTarget = (fn) => {
       let arr = (editTarget === "sample" ? sampleSeq : refSeq).split("");
