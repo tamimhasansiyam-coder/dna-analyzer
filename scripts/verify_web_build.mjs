@@ -33,5 +33,5 @@ const maskable = await read("assets/pwa-maskable-512.svg");
 if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new Error("Maskable icon must use full-bleed background and inset safe-zone artwork.");
 
 if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing precache, relative-scope handling, or old-cache cleanup.");
-if (/https?:\\/\\//.test(sw)) throw new Error("Service worker shell must not depend on external CDN URLs.");
+if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
