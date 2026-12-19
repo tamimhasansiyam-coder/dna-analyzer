@@ -179,3 +179,18 @@
 }
 .map-orf.minus { fill: #E9A33B !important; stroke: none !important; }
 .legend-dot.orf-minus { background: #E9A33B !important; }
+
+/* DNA Lab header: keep product label and Lab pill intact on compact screens. */
+.brand>span:last-child{min-width:0;white-space:nowrap}
+.brand small{white-space:nowrap;font-size:9px;letter-spacing:.075em;line-height:1.2}
+.dna-lab-pill{white-space:nowrap;flex-shrink:0;border-radius:999px;padding-inline:12px;font-weight:750}
+@media(max-width:420px){
+  .topbar{gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .brand{gap:7px;min-width:0}
+  .brand-mark{width:34px;height:34px;flex-basis:34px}
+  .brand strong{font-size:13px;line-height:1.15}
+  .brand small{font-size:7px;letter-spacing:.035em;line-height:1.2}
+  .top-actions{gap:5px;flex-shrink:0}
+  .icon-button{min-width:34px;min-height:38px;padding:0 8px;font-size:12px}
+  .dna-lab-pill{white-space:nowrap;flex-shrink:0;padding:0 9px;font-size:11px}
+}
