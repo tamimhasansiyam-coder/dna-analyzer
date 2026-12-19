@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0A1526">
+  <meta name="description" content="A privacy-first educational DNA sequence and protein analysis workspace.">
+  <title>DNA Analyzer — V3.2</title>
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./animations.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar safe-top">
+      <a class="brand" href="#" aria-label="DNA Analyzer home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M10 4C10 13 30 14 30 20S10 27 10 36M30 4C30 13 10 14 10 20s20 7 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M13 9h14M16 15h8M10 20h20M16 25h8M13 31h14" stroke="var(--teal)" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <span><strong>DNA Analyzer</strong><small>SEQUENCE WORKSPACE · V3.2</small></span>
+      </a>
+      <div class="top-actions">
+        <button id="languageToggle" class="icon-button" type="button" aria-label="Switch language">বাংলা</button>
+        <button id="themeToggle" class="icon-button" type="button" aria-label="Toggle color theme"><span id="themeIcon">☾</span></button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="hero-row">
+        <div>
+          <p class="eyebrow" data-i18n="workspace">BIOINFORMATICS WORKSPACE</p>
+          <h1 data-i18n="title">Understand your sequence.</h1>
+          <p class="muted" data-i18n="subtitle">Explore DNA composition, open reading frames and protein properties.</p>
+        </div>
+        <span class="version-pill">ENGINE 3.2</span>
+      </section>
+
+      <section class="panel input-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow" data-i18n="inputLabel">INPUT</p><h2 data-i18n="sequenceTitle">DNA sequence</h2></div>
+          <button id="sampleButton" class="text-button" type="button" data-i18n="loadSample">Load sample</button>
+        </div>
+        <label class="sr-only" for="sequenceInput">DNA sequence or FASTA</label>
+        <textarea id="sequenceInput" spellcheck="false" autocapitalize="characters" placeholder="Paste DNA bases or FASTA format…"></textarea>
+        <div class="input-footer">
+          <span id="inputMeta" class="muted">IUPAC: A T G C R Y S W K M B D H V N</span>
+          <button id="analyzeButton" class="primary-button" type="button"><span data-i18n="analyze">Analyze sequence</span><span aria-hidden="true">↗</span></button>
+        </div>
+        <p id="statusMessage" class="status-message" role="status" aria-live="polite">Your sequence stays in this browser. No upload is performed.</p>
+      </section>
+
+      <section id="results" class="results-section" hidden>
+        <section class="summary-card panel">
+          <div class="summary-top">
+            <div><p class="eyebrow" data-i18n="report">ANALYSIS REPORT</p><h2 id="summaryTitle">Smart Analysis Summary</h2></div>
+            <button id="copySummary" class="secondary-button" type="button" data-i18n="copySummary">Copy summary</button>
+          </div>
+          <div class="summary-grid" id="summaryHighlights"></div>
+          <details class="summary-details"><summary data-i18n="fullSummary">Full summary</summary><pre id="summaryText"></pre></details>
+        </section>
+
+        <nav class="tabs" role="tablist" aria-label="Analysis sections">
+          <button class="tab active" role="tab" aria-selected="true" aria-controls="tab-overview" id="tab-btn-overview" data-tab="overview" data-i18n="overview">Overview</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="tab-map" id="tab-btn-map" data-tab="map" data-i18n="map">Map</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="tab-protein" id="tab-btn-protein" data-tab="protein" data-i18n="protein">Protein</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="tab-gel" id="tab-btn-gel" data-tab="gel" data-i18n="gel">Gel</button>
+          <span class="tab-indicator" id="tabIndicator"></span>
+        </nav>
+
+        <section class="tab-panel active" role="tabpanel" id="tab-overview" aria-labelledby="tab-btn-overview">
+          <div class="kpi-grid" id="kpiGrid">
+            <article class="kpi-card"><span data-i18n="length">Length</span><strong id="kpiLength" data-count="0">—</strong><small>base pairs</small></article>
+            <article class="kpi-card"><span>GC%</span><strong id="kpiGc" data-count="0">—</strong><small data-i18n="expected">expected composition</small></article>
+            <article class="kpi-card"><span data-i18n="tm">Tm estimate</span><strong id="kpiTm" data-count="0">—</strong><small>°C · approximate</small></article>
+            <article class="kpi-card"><span data-i18n="orfsFound">ORFs found</span><strong id="kpiOrfs" data-count="0">—</strong><small>complete ATG → stop</small></article>
+          </div>
+          <article class="panel chart-panel">
+            <div class="panel-heading"><div><p class="eyebrow">COMPOSITION</p><h3 data-i18n="gcProfile">Sliding-window GC profile</h3></div><span id="gcWindowLabel" class="mini-pill">30 bp window</span></div>
+            <div id="gcChart" class="chart-wrap"><p class="empty-state">Analyze a sequence to view the GC profile.</p></div>
+            <p class="chart-caption" data-i18n="gcDisclaimer">Expected GC% accounts for ambiguous IUPAC bases. The profile is descriptive, not a quality score.</p>
+          </article>
+        </section>
+
+        <section class="tab-panel" role="tabpanel" id="tab-map" aria-labelledby="tab-btn-map" hidden>
+          <article class="panel chart-panel">
+            <div class="panel-heading"><div><p class="eyebrow">GENOMIC VIEW</p><h3 data-i18n="linearMap">Linear sequence map</h3></div><span id="mapLength" class="mini-pill">— bp</span></div>
+            <div id="linearMap" class="chart-wrap"><p class="empty-state">ORFs and restriction sites will appear here.</p></div>
+            <div class="legend"><span><i class="legend-dot orf-plus"></i> + strand ORF</span><span><i class="legend-dot orf-minus"></i> − strand ORF</span><span><i class="legend-dot cut-site"></i> restriction cut</span></div>
+          </article>
+          <article class="panel list-panel"><div class="panel-heading"><div><p class="eyebrow">OPEN READING FRAMES</p><h3 data-i18n="orfList">Complete ORFs</h3></div><span id="orfCount" class="mini-pill">0</span></div><div id="orfList" class="orf-list"><p class="empty-state">No ORFs to display.</p></div></article>
+          <article class="panel list-panel"><div class="panel-heading"><div><p class="eyebrow">RESTRICTION ANALYSIS</p><h3 data-i18n="cutSites">Restriction cut sites</h3></div></div><div id="cutSiteList" class="cut-list"></div></article>
+        </section>
+
+        <section class="tab-panel" role="tabpanel" id="tab-protein" aria-labelledby="tab-btn-protein" hidden>
+          <article class="panel protein-panel">
+            <div class="panel-heading"><div><p class="eyebrow">TRANSLATION · FRAME +1</p><h3 data-i18n="proteinSequence">Protein sequence</h3></div><div class="segmented"><button class="segment active" id="oneLetter" type="button">1-letter</button><button class="segment" id="threeLetter" type="button">3-letter</button></div></div>
+            <div class="protein-sequence" id="proteinSequence">—</div>
+            <div class="protein-stats"><div><span data-i18n="residues">Residues</span><strong id="proteinLength">—</strong></div><div><span data-i18n="molecularWeight">Average molecular weight</span><strong id="proteinMW">—</strong></div></div>
+            <p id="proteinNotice" class="notice" hidden>Unavailable (ambiguous residue)</p>
+            <p class="chart-caption" data-i18n="mwNote">Average free amino-acid masses minus peptide-bond water loss. Unknown residues make total mass unavailable.</p>
+          </article>
+        </section>
+
+        <section class="tab-panel" role="tabpanel" id="tab-gel" aria-labelledby="tab-btn-gel" hidden>
+          <article class="panel gel-panel">
+            <div class="panel-heading"><div><p class="eyebrow">IN-SILICO DIGEST</p><h3 data-i18n="virtualGel">Virtual restriction digest</h3></div><span class="mini-pill">Linear DNA</span></div>
+            <label class="field-label" for="enzymeSelect" data-i18n="enzyme">Restriction enzyme</label>
+            <select id="enzymeSelect"></select>
+            <div id="digestStats" class="digest-stats"></div>
+            <div class="gel-stage" id="gelStage"><p class="empty-state">Select an enzyme to simulate a digest.</p></div>
+            <div id="fragmentList" class="fragment-list"></div>
+            <p class="chart-caption" data-i18n="gelNote">Virtual schematic only. Cleavage positions use the selected enzyme's canonical recognition-site offset; this is not an experimental gel prediction.</p>
+          </article>
+        </section>
+      </section>
+      <footer class="app-footer"><span>DNA Analyzer · V3.2</span><span data-i18n="educational">Educational use only · Not for clinical decisions</span></footer>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
