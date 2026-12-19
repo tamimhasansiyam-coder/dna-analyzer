@@ -19,7 +19,12 @@ await page.locator("#dnaLabToggle").click();if(await page.locator("#dnaLabWorksp
 for(const t of ["helix","mutation","expression"]){await page.locator('[data-lab-tab="'+t+'"]').click();if(await page.locator('[data-lab-panel="'+t+'"]').isHidden())throw Error("Lab tab failed: "+t);}
 await page.locator("#labBack").click();if(await page.locator("#dnaLabWorkspace").isVisible())throw Error("Analyzer back navigation failed");
 await page.locator("#menuToggle").click();await page.locator("#drawerAnalyzer").click();if(await page.locator("#analyzerInput").isHidden())throw Error("Sequence Analyzer nav failed");
-for(const t of ["helix","mutation","expression"]){await page.locator("#menuToggle").click();await page.locator('[data-drawer-tool="'+t+'"]').click();if(await page.locator('[data-lab-panel="'+t+'"]').isHidden())throw Error("Drawer shortcut failed: "+t);}
+for(const t of ["helix","mutation","expression"]){
+ await page.locator("#menuToggle").click();
+ await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
+ await page.locator('[data-drawer-tool="'+t+'"]').click();
+ await page.waitForFunction(tool=>{const w=document.querySelector("#dnaLabWorkspace"),p=document.querySelector('[data-lab-panel="'+tool+'"]');return w&&!w.hidden&&p&&!p.hidden;},t,{timeout:3000}).catch(async()=>{const state=await page.evaluate(tool=>({body:document.body.className,workspaceHidden:document.querySelector("#dnaLabWorkspace")?.hidden,panelHidden:document.querySelector('[data-lab-panel="'+tool+'"]')?.hidden,active:[...document.querySelectorAll("[data-lab-tab]")].filter(x=>x.classList.contains("active")).map(x=>x.dataset.labTab),labAria:document.querySelector("#dnaLabToggle")?.getAttribute("aria-pressed"),drawerHidden:document.querySelector("#sideDrawer")?.hidden}),t);throw Error("Drawer shortcut failed: "+tool+" "+JSON.stringify(state));});
+}
 await page.locator("#menuToggle").click();await page.locator("#drawerBackdrop").click({position:{x:8,y:400}});await page.waitForTimeout(300);if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
 const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v4")||cache.keys.includes("dna-analyzer-pwa-v3"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
 await page.setViewportSize({width:1365,height:900});await page.locator("#menuToggle").click();if(!await page.locator("#sideDrawer").isVisible())throw Error("Desktop drawer failed");await page.locator("#drawerClose").click();await page.waitForTimeout(300);if(errors.length)throw Error(errors.join("\n"));
