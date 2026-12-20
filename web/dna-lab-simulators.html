@@ -954,9 +954,11 @@
     let eProg = 0.08, ePlaying = true, eSpeed = 1.0, eMode = "full";
     setPlayIcon($("exprPlayBtn"), ePlaying);
 
-    const EXON1 = "AUGGUA", INTRON = "GUAAGG", EXON2 = "CCUAAAUAG";
+    const EXON1 = "AUGGUA", INTRON = "GUAAGU", EXON2 = "CCUAAAUAG";
     const MATURE = EXON1 + EXON2; // 15 bases -> Met, Val, Pro, Lys, STOP
     const PRE_MRNA_LENGTH = EXON1.length + INTRON.length + EXON2.length; // 21 nt before splicing
+    eCanvas.dataset.preMrna = EXON1 + INTRON + EXON2;
+    eCanvas.dataset.matureMrna = MATURE;
     const TRANS_AA = [
       { aa: "Met", c: "#12b981" },
       { aa: "Val", c: "#3b82f6" },
