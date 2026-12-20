@@ -104,13 +104,17 @@ try{
 
   // Expression simulator: pre-mRNA must be 21 nt and spliced mature mRNA 15 nt.
   await lab.locator('[data-tab="expression"]').click();
+  await lab.locator("#exprPlayBtn").click(); // Pause autoplay so stage assertions are deterministic.
   await lab.locator("#eModeSelect").selectOption("transcription");
   await lab.locator("#eProgress").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
-  if((await lab.locator("#eMrna").textContent()).trim()!=="21 nt")throw Error("Expression transcription must produce 21 nt pre-mRNA");
+  const transcriptionLength=(await lab.locator("#eMrna").textContent()).trim();
+  if(transcriptionLength!=="21 nt")throw Error("Expression transcription must produce 21 nt pre-mRNA; got: "+transcriptionLength);
   await lab.locator("#eModeSelect").selectOption("splicing");
-  if((await lab.locator("#eMrna").textContent()).trim()!=="21 nt")throw Error("Expression splicing must begin with 21 nt pre-mRNA");
+  const preSpliceLength=(await lab.locator("#eMrna").textContent()).trim();
+  if(preSpliceLength!=="21 nt")throw Error("Expression splicing must begin with 21 nt pre-mRNA; got: "+preSpliceLength);
   await lab.locator("#eProgress").evaluate(el=>{el.value="64";el.dispatchEvent(new Event("input",{bubbles:true}));});
-  if((await lab.locator("#eMrna").textContent()).trim()!=="15 nt")throw Error("Expression splicing must leave 15 nt mature mRNA");
+  const postSpliceLength=(await lab.locator("#eMrna").textContent()).trim();
+  if(postSpliceLength!=="15 nt")throw Error("Expression splicing must leave 15 nt mature mRNA; got: "+postSpliceLength);
   await lab.locator("#eModeSelect").selectOption("translation");
   if((await lab.locator("#eMrna").textContent()).trim()!=="15 nt")throw Error("Expression translation must use 15 nt mature mRNA");
 
