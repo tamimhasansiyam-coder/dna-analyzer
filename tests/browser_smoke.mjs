@@ -102,6 +102,18 @@ try{
   if((await lab.locator("#mBaseDiff").textContent()).trim()!=="—"||(await lab.locator("#alignGrid").textContent()).trim()!==""||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("M")||!(await lab.locator(".lab-validation-error:visible").first().textContent()).includes("4"))throw Error("Invalid mutation DNA must report the character and position and clear all output");
   await lab.locator("#mPreset").selectOption("missense");
 
+  // Expression simulator: pre-mRNA must be 21 nt and spliced mature mRNA 15 nt.
+  await lab.locator('[data-tab="expression"]').click();
+  await lab.locator("#eModeSelect").selectOption("transcription");
+  await lab.locator("#eProgress").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  if((await lab.locator("#eMrna").textContent()).trim()!=="21 nt")throw Error("Expression transcription must produce 21 nt pre-mRNA");
+  await lab.locator("#eModeSelect").selectOption("splicing");
+  if((await lab.locator("#eMrna").textContent()).trim()!=="21 nt")throw Error("Expression splicing must begin with 21 nt pre-mRNA");
+  await lab.locator("#eProgress").evaluate(el=>{el.value="64";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  if((await lab.locator("#eMrna").textContent()).trim()!=="15 nt")throw Error("Expression splicing must leave 15 nt mature mRNA");
+  await lab.locator("#eModeSelect").selectOption("translation");
+  if((await lab.locator("#eMrna").textContent()).trim()!=="15 nt")throw Error("Expression translation must use 15 nt mature mRNA");
+
   const removedShortcuts=await page.locator("[data-drawer-tool]").count();
   if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
 
@@ -121,7 +133,8 @@ try{
   await page.locator("#sequenceInput").fill("AUGGCUUAA");
   await page.locator("#analyzeButton").click();
   await page.waitForFunction(()=>!document.querySelector("#results")?.hidden,{timeout:5000});
-  if((await page.locator("#kpiLength").textContent()).trim()!=="9"||(await page.locator("#proteinSequence").textContent()).trim()!=="MA")throw Error("Valid RNA analysis output mismatch");
+  await page.waitForFunction(()=>document.querySelector("#kpiLength")?.textContent.trim()==="9",{timeout:5000});
+  if((await page.locator("#proteinSequence").textContent()).trim()!=="MA")throw Error("Valid RNA analysis output mismatch");
   await page.locator("#sequenceInput").fill("AUGT");
   await page.locator("#analyzeButton").click();
   await page.waitForFunction(()=>document.querySelector("#statusMessage")?.textContent.includes("'T' at 4"));
