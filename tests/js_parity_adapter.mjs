@@ -11,18 +11,18 @@ const output = { sequences: [], codons: [], translations: [], proteins: [] };
 
 for (const item of fixtures.sequences) {
   try {
-    const parsed = parseFastaInput(item.sequence);
+    const parsed = parseFastaInput(item.sequence, { allowIupac:true });
     const comp = expectedBaseComposition(parsed.sequence);
     output.sequences.push({
       id: item.id, valid: true, sequence: parsed.sequence,
       reverse_complement: reverseComplement(parsed.sequence),
       expected: comp.expected, gc: comp.gc, at: comp.at,
       ambiguous_count: comp.ambiguousCount, tm: calculateTm(parsed.sequence),
-      orfs_genomic: findORFs(parsed.sequence, { coordinateStyle: "genomic" }).map(o => ({
+      orfs_genomic: findORFs(parsed.sequence, { allowIupac:true, coordinateStyle: "genomic" }).map(o => ({
         strand: o.strand, frame: o.frame, start: o.start, end: o.end,
         protein: o.protein, nt_len: o.ntLen, aa_len: o.aaLen
       })),
-      orfs_strand: findORFs(parsed.sequence, { coordinateStyle: "strand" }).map(o => ({
+      orfs_strand: findORFs(parsed.sequence, { allowIupac:true, coordinateStyle: "strand" }).map(o => ({
         strand: o.strand, frame: o.frame, start: o.start, end: o.end,
         genomic_start: o.genomicStart, genomic_end: o.genomicEnd,
         protein: o.protein
