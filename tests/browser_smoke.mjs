@@ -105,6 +105,8 @@ try{
   // Expression simulator: pre-mRNA must be 21 nt and spliced mature mRNA 15 nt.
   await lab.locator('[data-tab="expression"]').click();
   await lab.locator("#exprPlayBtn").click(); // Pause autoplay so stage assertions are deterministic.
+  const expressionSequences=await lab.locator("#exprCanvas").evaluate(el=>({pre:el.dataset.preMrna,mature:el.dataset.matureMrna}));
+  if(expressionSequences.pre!=="AUGGUAGUAAGUCCUAAAUAG"||expressionSequences.mature!=="AUGGUACCUAAAUAG")throw Error("Expression sequence mismatch: "+JSON.stringify(expressionSequences));
   await lab.locator("#eModeSelect").selectOption("transcription");
   await lab.locator("#eProgress").evaluate(el=>{el.value="35.9";el.dispatchEvent(new Event("input",{bubbles:true}));});
   const transcriptionLength=(await lab.locator("#eMrna").textContent()).trim();
