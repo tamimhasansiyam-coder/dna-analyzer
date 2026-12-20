@@ -106,7 +106,7 @@ try{
   await lab.locator('[data-tab="expression"]').click();
   await lab.locator("#exprPlayBtn").click(); // Pause autoplay so stage assertions are deterministic.
   await lab.locator("#eModeSelect").selectOption("transcription");
-  await lab.locator("#eProgress").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  await lab.locator("#eProgress").evaluate(el=>{el.value="35.9";el.dispatchEvent(new Event("input",{bubbles:true}));});
   const transcriptionLength=(await lab.locator("#eMrna").textContent()).trim();
   if(transcriptionLength!=="21 nt")throw Error("Expression transcription must produce 21 nt pre-mRNA; got: "+transcriptionLength);
   await lab.locator("#eModeSelect").selectOption("splicing");
