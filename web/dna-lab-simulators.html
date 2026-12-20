@@ -954,8 +954,9 @@
     let eProg = 0.08, ePlaying = true, eSpeed = 1.0, eMode = "full";
     setPlayIcon($("exprPlayBtn"), ePlaying);
 
-    const EXON1 = "AUGGUA", INTRON = "GUAAGGUACUAG", EXON2 = "CCUAAAUAG";
+    const EXON1 = "AUGGUA", INTRON = "GUAAGG", EXON2 = "CCUAAAUAG";
     const MATURE = EXON1 + EXON2; // 15 bases -> Met, Val, Pro, Lys, STOP
+    const PRE_MRNA_LENGTH = EXON1.length + INTRON.length + EXON2.length; // 21 nt before splicing
     const TRANS_AA = [
       { aa: "Met", c: "#12b981" },
       { aa: "Val", c: "#3b82f6" },
@@ -975,12 +976,12 @@
       $("ePct").textContent = `${Math.round(eProg * 100)}%`;
       $("eProgress").value = String(eProg * 100);
       if (st === "transcription") {
-        const bp = Math.round((eProg / 0.36) * 27);
+        const bp = Math.round((eProg / 0.36) * PRE_MRNA_LENGTH);
         $("eMrna").textContent = `${bp} ${t().basesUnit}`;
         $("eAA").textContent = "0";
       } else if (st === "splicing") {
         const sp = (eProg - 0.36) / 0.28;
-        const bp = Math.round(27 - sp * 12);
+        const bp = Math.round(PRE_MRNA_LENGTH - sp * INTRON.length);
         $("eMrna").textContent = `${bp} ${t().basesUnit}`;
         $("eAA").textContent = "0";
       } else {
@@ -1108,11 +1109,11 @@
         eCtx.restore();
       };
 
-      const preSeq1 = "AUGGUA";   // Exon 1 (6)
-      const preInt  = "CCU";      // Intron display core (3 shown clearly)
-      const preSeq2 = "AAAUAG";   // Exon 2 (6)
+      const preSeq1 = EXON1;
+      const preInt = INTRON;
+      const preSeq2 = EXON2;
       const mrnaY = memY + 38;
-      const pitch = Math.min(22, (W - 54) / 15);
+      const pitch = Math.min(18, (W - 36) / PRE_MRNA_LENGTH);
 
       if (st === "transcription") {
         const p = eProg / 0.36;
@@ -1154,18 +1155,18 @@
         const eased = 1 - Math.pow(1 - p, 2);
         const gapSpread = (1 - eased) * (pitch * 3.8);
         const lift = Math.sin(eased * Math.PI * 0.5) * 42;
-        const ex1W = 6 * pitch;
-        const ex2W = 6 * pitch;
+        const ex1W = preSeq1.length * pitch;
+        const ex2W = preSeq2.length * pitch;
         const centerX = W / 2;
         const ex1Left = centerX - (ex1W + ex2W) / 2 - gapSpread / 2 + pitch / 2;
-        const ex2Left = centerX + gapSpread / 2 + pitch / 2;
+        const ex2Left = centerX + (ex1W - ex2W) / 2 + gapSpread / 2 + pitch / 2;
 
         // Exon 1
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < preSeq1.length; i++) {
           pill(preSeq1[i], ex1Left + i * pitch, mrnaY + 12, "#22d3ee", "#04101f", 1, pitch - 3, 22);
         }
         // Exon 2 slides in to fuse seamlessly with Exon 1
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < preSeq2.length; i++) {
           pill(preSeq2[i], ex2Left + i * pitch, mrnaY + 12, "#22d3ee", "#04101f", 1, pitch - 3, 22);
         }
 
@@ -1187,8 +1188,9 @@
           eCtx.stroke();
           eCtx.setLineDash([]);
 
-          for (let i = 0; i < 3; i++) {
-            pill(preInt[i], midX + (i - 1) * (pitch + 2), mrnaY - 12 - lift * 0.65, "#f97316", "#04101f", alpha, pitch - 3, 22);
+          for (let i = 0; i < preInt.length; i++) {
+            const intronOffset = (i - (preInt.length - 1) / 2) * (pitch + 2);
+            pill(preInt[i], midX + intronOffset, mrnaY - 12 - lift * 0.65, "#f97316", "#04101f", alpha, pitch - 3, 22);
           }
 
           // Two glowing spliceosome rings
@@ -1210,7 +1212,7 @@
       } else {
         // STAGE 3: TRANSLATION
         const p = Math.min(1, (eProg - 0.64) / 0.36);
-        const mature = "AUGGUACCUAAAUAG"; // 15 bases (5 codons)
+        const mature = MATURE; // 15 bases (5 codons)
         const mPitch = Math.min(22, (W - 44) / 15);
         const totalW = 15 * mPitch;
         const sx = (W - totalW) / 2 + mPitch / 2;
