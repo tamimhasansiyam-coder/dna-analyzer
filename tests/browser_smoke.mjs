@@ -110,7 +110,7 @@ try{
   const baselineStage=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
   if(!baselineStage.includes("radial-gradient")||!baselineStage.includes("rgb(17, 34, 59)")||!baselineStage.includes("rgb(7, 16, 30)"))throw Error("Molecular animation stage lost its dark radial background: "+baselineStage);
   const assertSuiteTheme=async theme=>{
-    const colors=await suite.locator("body, .tabs, .card, .metrics, .status-box").evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+    const colors=await suite.locator("body").evaluate(el=>["body",".tabs","#panel-crispr > .card","#panel-crispr .metrics","#crisprStatus"].map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
     if(theme==="light"&&(colors[0]!=="rgb(243, 247, 250)"||colors[1]!=="rgb(255, 255, 255)"||colors[2]!=="rgb(255, 255, 255)"||colors[3]!=="rgb(247, 250, 252)"||colors[4]!=="rgb(247, 250, 252)"))throw Error("Molecular Suite light theme surfaces failed: "+JSON.stringify(colors));
     if(theme==="dark"&&(colors[0]!=="rgb(7, 14, 26)"||colors[1]!=="rgb(15, 25, 41)"||colors[2]!=="rgb(15, 25, 41)"))throw Error("Molecular Suite dark theme surfaces failed: "+JSON.stringify(colors));
   };
