@@ -63,6 +63,17 @@ try{
   const molecularLegacy=await page.request.get(url+"dna_molecular_suite.html",{maxRedirects:0});
   if(molecularLegacy.status()!==308||molecularLegacy.headers().location!=="/dna_molecular_suite")throw Error("Molecular suite legacy .html URL must redirect to its canonical extensionless route");
   if(await lab.locator(".tabs .tab-btn").count()!==4)throw Error("Embedded DNA Lab must expose all three tabs");
+   // Four-tab navigation must fit cleanly on narrow phones through desktop widths.
+   for(const width of [320,360,390,520,768]){
+     await page.setViewportSize({width,height:844});
+     await page.waitForTimeout(80);
+     const layout=await lab.locator(".tabs").evaluate(el=>{
+       const box=el.getBoundingClientRect(),buttons=[...el.querySelectorAll(".tab-btn")].map(b=>b.getBoundingClientRect());
+       return {columns:getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,box:{left:box.left,right:box.right},buttons:buttons.map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}))};
+     });
+     if(layout.columns!==4||layout.scrollWidth>layout.clientWidth+1||layout.buttons.length!==4||layout.buttons.some((b,i)=>b.left<layout.box.left-1||b.right>layout.box.right+1||(i>0&&b.left<layout.buttons[i-1].right-1)))throw Error("Four-tab navigation layout broken at "+width+"px: "+JSON.stringify(layout));
+   }
+   await page.setViewportSize({width:390,height:844});
 
   // The drawer is the only language control; it drives all Lab simulator text.
   const labHeaderCount=await lab.locator(".header, .lang-switch, #btnEn, #btnBn").count();
