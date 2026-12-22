@@ -89,9 +89,9 @@ try{
   // Molecular suite: verify all four additional modules, host language sync, and immutable dark animation stages.
   await lab.locator('[data-tab="molecular-suite"]').click();
   const suite=lab.frameLocator("#molecularSuiteFrame");
+  await suite.locator(".tabs .tab-btn").first().waitFor({state:"visible",timeout:10000});
   const suitePath=await lab.locator("#molecularSuiteFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
   if(!suitePath.endsWith("/dna_molecular_suite"))throw Error("Molecular suite iframe must use Cloudflare's canonical extensionless route: "+suitePath);
-  await suite.locator(".tabs .tab-btn").first().waitFor({state:"visible",timeout:10000});
   if(await suite.locator(".tabs .tab-btn").count()!==4)throw Error("Molecular suite must expose exactly four module tabs");
   const suiteTabs=["crispr","pcr","fork","plasmid"];
   const canvasIds={crispr:"crisprCanvas",pcr:"pcrCanvas",fork:"forkCanvas",plasmid:"plasmidCanvas"};
