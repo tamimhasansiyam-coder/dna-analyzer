@@ -161,6 +161,7 @@ try{
   await setTheme("light");
   await page.waitForTimeout(320);
   await assertSuiteTheme("light");
+  await suite.locator('[data-tab="crispr"]').click();
   await assertSuiteHeight();
   await page.setViewportSize({width:320,height:844});
   await page.waitForTimeout(180);
