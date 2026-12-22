@@ -44,6 +44,18 @@ try{
   await page.locator("#sideDrawer").waitFor({state:"visible"});
   const drawerPad=await page.locator("#sideDrawer").evaluate(el=>getComputedStyle(el).paddingTop);
   if(parseFloat(drawerPad)<20)throw Error("Drawer safe-area top padding too small: "+drawerPad);
+  const dnaRow=page.locator("#dnaLabToggle"),dnaChips=page.locator("#dnaLabSubnav");
+  if(await dnaRow.getAttribute("aria-expanded")!=="false"||await dnaChips.getAttribute("aria-hidden")!=="true"||await dnaChips.isVisible())throw Error("DNA Lab accordion must open collapsed");
+  await page.locator("#dnaLabToggle .drawer-chevron").click();
+  if(await dnaRow.getAttribute("aria-expanded")!=="true"||await dnaChips.getAttribute("aria-hidden")!=="false")throw Error("DNA Lab chevron click must expand accordion with aria-expanded");
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector("#dnaLabToggle .drawer-chevron")).transform==="matrix(0, 1, -1, 0, 0, 0)");
+  const chipGrid=await dnaChips.evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,paddingLeft:getComputedStyle(el).paddingLeft,rowPadding:getComputedStyle(document.querySelector("#dnaLabToggle")).paddingLeft,items:[...el.children].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};})}));
+  if(chipGrid.columns!==4||chipGrid.paddingLeft!==chipGrid.rowPadding||chipGrid.items.length!==7||chipGrid.items.some((b,i)=>i>0&&b.top<chipGrid.items[i-1].top-1))throw Error("DNA Lab quick-jump grid is not balanced/aligned: "+JSON.stringify(chipGrid));
+  await page.locator("#dnaLabToggle").click();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector("#dnaLabSubnav")).visibility==="hidden");
+  if(await dnaRow.getAttribute("aria-expanded")!=="false"||await dnaChips.isVisible())throw Error("Clicking DNA Lab row must collapse its quick-jump accordion");
+  await page.locator("#dnaLabToggle").click();
+  if(await dnaRow.getAttribute("aria-expanded")!=="true")throw Error("DNA Lab accordion could not re-expand");
 
   await page.locator("#languageToggle").click();
   if(await page.locator("html").getAttribute("lang")!=="bn"||(await page.locator('[data-i18n="inputLabel"]').textContent()).trim()!=="ইনপুট")throw Error("EN→বাংলা toggle failed");
