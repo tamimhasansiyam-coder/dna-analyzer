@@ -104,10 +104,23 @@ try{
   const suitePath=await lab.locator("#molecularSuiteFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
   if(!suitePath.endsWith("/dna_molecular_suite"))throw Error("Molecular suite iframe must use Cloudflare's canonical extensionless route: "+suitePath);
   if(await suite.locator(".tabs .tab-btn").count()!==4)throw Error("Molecular suite must expose exactly four module tabs");
+  if(await suite.locator(".header, .lang-switch, #btnEn, #btnBn").count()!==0)throw Error("Standalone Molecular Suite header/language switch must be removed");
   const suiteTabs=["crispr","pcr","fork","plasmid"];
   const canvasIds={crispr:"crisprCanvas",pcr:"pcrCanvas",fork:"forkCanvas",plasmid:"plasmidCanvas"};
   const baselineStage=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
   if(!baselineStage.includes("radial-gradient")||!baselineStage.includes("rgb(17, 34, 59)")||!baselineStage.includes("rgb(7, 16, 30)"))throw Error("Molecular animation stage lost its dark radial background: "+baselineStage);
+  const assertSuiteTheme=async theme=>{
+    const colors=await suite.locator("body, .tabs, .card, .metrics, .status-box").evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+    if(theme==="light"&&(colors[0]!=="rgb(243, 247, 250)"||colors[1]!=="rgb(255, 255, 255)"||colors[2]!=="rgb(255, 255, 255)"||colors[3]!=="rgb(247, 250, 252)"||colors[4]!=="rgb(247, 250, 252)"))throw Error("Molecular Suite light theme surfaces failed: "+JSON.stringify(colors));
+    if(theme==="dark"&&(colors[0]!=="rgb(7, 14, 26)"||colors[1]!=="rgb(15, 25, 41)"||colors[2]!=="rgb(15, 25, 41)"))throw Error("Molecular Suite dark theme surfaces failed: "+JSON.stringify(colors));
+  };
+  const assertSuiteHeight=async()=>{
+    const sizes=await lab.locator("#molecularSuiteFrame").evaluate(el=>({frame:el.getBoundingClientRect().height,content:el.contentDocument.documentElement.scrollHeight}));
+    if(Math.abs(sizes.frame-sizes.content)>12)throw Error("Molecular Suite iframe has excess/insufficient blank height: "+JSON.stringify(sizes));
+  };
+  await assertSuiteHeight();
+  const crisprButtons=await suite.locator("#panel-crispr .btn-row").evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length,buttons:[...el.children].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};})}));
+  if(crisprButtons.columns!==4||crisprButtons.buttons.length!==5||crisprButtons.buttons.slice(1).some((b,i)=>Math.abs(b.top-crisprButtons.buttons[1].top)>1||(i>0&&b.left<crisprButtons.buttons[i].right-1)))throw Error("CRISPR mobile step controls are not a balanced four-pill row: "+JSON.stringify(crisprButtons));
   const toggleDrawerControl=async selector=>{
     await page.locator("#menuToggle").click();
     await page.locator("#sideDrawer").waitFor({state:"visible"});
@@ -132,6 +145,8 @@ try{
     await setLanguage(language);
     for(const theme of ["light","dark"]){
       await setTheme(theme);
+      await assertSuiteTheme(theme);
+      await assertSuiteHeight();
       for(const name of suiteTabs){
         await suite.locator('[data-tab="'+name+'"]').click();
         if(!await suite.locator("#panel-"+name+".active").isVisible())throw Error("Molecular suite tab did not activate in "+language+"/"+theme+": "+name);
@@ -145,6 +160,14 @@ try{
   await setLanguage("en");
   await setTheme("light");
   await page.waitForTimeout(320);
+  await assertSuiteTheme("light");
+  await assertSuiteHeight();
+  await page.setViewportSize({width:320,height:844});
+  await page.waitForTimeout(180);
+  await assertSuiteHeight();
+  const mobileSteps=await suite.locator("#panel-crispr .btn-row .pill-btn").evaluateAll(els=>els.map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
+  if(mobileSteps.length!==4||mobileSteps.some((b,i)=>i>0&&(Math.abs(b.top-mobileSteps[0].top)>1||b.left<mobileSteps[i-1].right-1)))throw Error("CRISPR step pills wrap or overlap at 320px: "+JSON.stringify(mobileSteps));
+  await page.setViewportSize({width:390,height:844});
 
   await lab.locator('[data-tab="mutation"]').click();
   await lab.locator("#mPreset").selectOption("missense");
