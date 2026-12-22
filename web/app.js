@@ -39,11 +39,11 @@ function setLanguage(){
 }
 function setTheme(theme){
   document.body.dataset.theme=theme;
-  $("#themeIcon").innerHTML=theme==="dark"
+  $("#themeIcon").innerHTML=theme==="light"
     ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
     : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>';
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#07111F":"#0A1526";
-  const themeToggle=$("#themeToggle");if(themeToggle){themeToggle.setAttribute("aria-pressed",String(theme==="dark"));themeToggle.setAttribute("aria-label",theme==="dark"?"Switch to light mode":"Switch to dark mode");const label=$("#themeModeLabel");if(label)label.textContent=theme==="dark"?"Dark mode":"Light mode";}
+  const themeToggle=$("#themeToggle");if(themeToggle){themeToggle.setAttribute("aria-pressed",String(theme==="light"));themeToggle.setAttribute("aria-label",theme==="light"?"Switch to dark mode":"Switch to light mode");const label=$("#themeModeLabel");if(label)label.textContent=theme==="dark"?"Dark mode":"Light mode";}
   syncEmbeddedLabTheme();
 }
 function switchTab(name){
@@ -283,6 +283,7 @@ function init(){
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("drawer-open")){closeDrawer();menu.focus();}});
  $("#drawerAnalyzer").addEventListener("click",()=>{closeDrawer();switchWorkspace("analyzer");});
  $("#dnaLabToggle").addEventListener("click",()=>{closeDrawer();try{switchWorkspace("lab");}catch(error){console.error("DNA Lab initialization failed:",error);setStatus("DNA Lab could not start. Please reload the page.","error");}});
+ document.querySelectorAll("[data-lab-tool]").forEach(button=>button.addEventListener("click",()=>{const tool=button.dataset.labTool;closeDrawer();try{switchWorkspace("lab");selectEmbeddedLabTool(tool);}catch(error){console.error("DNA Lab quick jump failed:",error);setStatus("DNA Lab module could not open. Please reload the page.","error");}}));
  $("#fastaUploadButton").addEventListener("click",()=>$("#fastaFileInput").click());$("#fastaFileInput").addEventListener("change",e=>loadFastaFile(e.target.files?.[0]));
  $("#sequenceInput").addEventListener("input",()=>{clearPreviousResults();setStatus(state.language==="bn"?"Sequence পরিবর্তিত হয়েছে · বিশ্লেষণ করতে চাপ দিন।":"Sequence changed · tap Analyze Sequence to update results.");});$("#sequenceMode").addEventListener("change",e=>{state.mode=e.target.value;clearPreviousResults();updateSequenceModeUI();setStatus(state.language==="bn"?state.mode+" mode নির্বাচন করা হয়েছে।":"Selected "+state.mode+" mode.");});$("#analyzeButton").addEventListener("click",()=>runAnalysis());
  // Global listeners are attached before optional visualization initialization.
