@@ -30,13 +30,14 @@ const html = await read("index.html");
 const app = await read("app.js");
 const lab = await read("dna_lab.js");
 const labPage = await read("dna-lab-simulators.html");
+const molecularSuite = await read("dna_molecular_suite.html");
 const labCss = await read("dna_lab.css");
 const sw = await read("sw.js");
 const css = await read("theme.css");
 const manifest = JSON.parse(await read("manifest.json"));
 for (const printToken of ["@page { size: A4; margin: 10mm 12mm; }","break-before: avoid !important","height: 112px !important","fill: #E9A33B !important","stroke: none !important",".legend-dot.orf-minus { background: #E9A33B !important; }"]) if (!css.includes(printToken)) throw new Error("Print report regression: missing " + printToken);
 
-const requiredFiles = ["index.html","dna-lab-simulators.html","theme.css","animations.css","app.js","ui_animations.js","dna_lab.js","dna_lab.css","dna_engine.js","manifest.json","sw.js","assets/logo.svg","assets/pwa-192.svg","assets/pwa-512.svg","assets/pwa-maskable-512.svg"];
+const requiredFiles = ["index.html","dna-lab-simulators.html","dna_molecular_suite.html","theme.css","animations.css","app.js","ui_animations.js","dna_lab.js","dna_lab.css","dna_engine.js","manifest.json","sw.js","assets/logo.svg","assets/pwa-192.svg","assets/pwa-512.svg","assets/pwa-maskable-512.svg"];
 for (const relative of requiredFiles) { await access(path.join(root, relative)); console.log("OK", relative); }
 
 if (!html.includes('rel="manifest" href="./manifest.json"')) throw new Error("index.html does not link the relative PWA manifest.");
@@ -46,6 +47,8 @@ if (!labPage.includes("ATGGTGCACCTGACTCCTGAGGAGAAG") || !labPage.includes("ATGGT
 if (!labPage.includes("selectedPos = 19") || !labPage.includes("Pos ${pos}: ${a} → ${b}")) throw new Error("HBB nucleotide 20 A → T must be selected in the mutation alignment.");
 if (!labPage.includes("setLabTheme") || !app.includes("syncEmbeddedLabTheme()") || !labPage.includes(':root[data-theme="light"]')) throw new Error("Global light/dark theme is not synchronized with embedded DNA Lab.");
 if (!html.includes('id="dnaLabWorkspace"') || !html.includes('id="dnaLabToggle"')) throw new Error("DNA Lab workspace navigation is missing.");
+if (!labPage.includes('id="molecularSuiteFrame"') || !labPage.includes('src="./dna_molecular_suite.html"') || !molecularSuite.includes('id="crisprCanvas"') || !molecularSuite.includes('id="pcrCanvas"') || !molecularSuite.includes('id="forkCanvas"') || !molecularSuite.includes('id="plasmidCanvas"')) throw new Error("Four-module molecular animation suite is not integrated or its source is incomplete.");
+
 if (!html.includes('src="./dna-lab-simulators"') || html.includes('src="./dna-lab-simulators.html"')) throw new Error("DNA Lab iframe must use Cloudflare Pages canonical extensionless URL.");
 if (!app.includes(String.raw`/\/dna-lab-simulators(?:\.html)?\/?$/`)) throw new Error("Embedded DNA Lab readiness must accept Cloudflare canonical and legacy paths.");
 if (!app.includes("analyzeDNA") || !app.includes("generateSummary") || !app.includes("validateSequence") || !app.includes("mode:state.mode")) throw new Error("Frontend is not wired to the DNA engine and summary generator.");
@@ -83,7 +86,7 @@ for (const spec of iconSpecs) {
 const maskable = await read("assets/pwa-maskable-512.svg");
 if (!maskable.includes('rx="0"') || !maskable.includes("scale(0.84)")) throw new Error("Maskable icon must use full-bleed background and inset safe-zone artwork.");
 
-if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v8"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v6 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
+if (!sw.includes('const CACHE_PREFIX = "dna-analyzer-pwa-"') || !sw.includes('const CACHE_NAME = "dna-analyzer-pwa-v9"') || !sw.includes("cache.addAll(shellURLs)") || !sw.includes("caches.delete(key)") || !sw.includes("self.skipWaiting()") || !sw.includes("self.clients.claim()") || !sw.includes("new URL(asset, self.registration.scope)")) throw new Error("Service worker missing v6 cache invalidation, precache, skipWaiting, clients.claim, or old-cache cleanup.");
 if (sw.includes("http://") || sw.includes("https://")) throw new Error("Service worker shell must not depend on external CDN URLs.");
 console.log("PWA manifest, icon variants, offline shell and relative service-worker registration: PASS");
 const visualChecks = [
