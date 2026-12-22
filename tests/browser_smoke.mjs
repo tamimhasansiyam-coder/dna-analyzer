@@ -91,6 +91,7 @@ try{
   const chipGrid=await dnaChips.evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,paddingLeft:getComputedStyle(el).paddingLeft,rowPadding:getComputedStyle(document.querySelector("#dnaLabToggle")).paddingLeft,items:[...el.children].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};})}));
   if(chipGrid.columns!==4||chipGrid.paddingLeft!==chipGrid.rowPadding||chipGrid.items.length!==7||chipGrid.items.some((b,i)=>i>0&&b.top<chipGrid.items[i-1].top-1))throw Error("DNA Lab quick-jump grid is not balanced/aligned: "+JSON.stringify(chipGrid));
   await page.locator("#dnaLabToggle").click();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector("#dnaLabSubnav")).visibility==="hidden");
   if(await dnaRow.getAttribute("aria-expanded")!=="false"||await dnaChips.isVisible())throw Error("Clicking DNA Lab row must collapse its quick-jump accordion");
   await page.locator("#dnaLabToggle").click();
   if(await dnaRow.getAttribute("aria-expanded")!=="true")throw Error("DNA Lab accordion could not re-expand");
