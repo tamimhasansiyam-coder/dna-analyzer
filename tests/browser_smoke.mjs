@@ -221,7 +221,7 @@ try{
   if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
 
   const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));
-  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v9")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
+  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v10")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
 
   await page.setViewportSize({width:1365,height:900});
   await page.locator("#menuToggle").click();
@@ -236,7 +236,7 @@ try{
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
-  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; three legacy tabs plus four molecular tabs; 16 language/theme/module combinations; legacy .html deep link; PWA cache v9; zero console/page errors.");
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; three legacy tabs plus four molecular tabs; 16 language/theme/module combinations; legacy .html deep link; PWA cache v10; zero console/page errors.");
   await legacyContext.close();
   await context.close();
 }finally{
