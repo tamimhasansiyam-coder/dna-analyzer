@@ -62,7 +62,7 @@ try{
   if(!framePath.endsWith("/dna-lab-simulators"))throw Error("Iframe did not use Cloudflare's canonical extensionless route: "+framePath);
   const molecularLegacy=await page.request.get(url+"dna_molecular_suite.html",{maxRedirects:0});
   if(molecularLegacy.status()!==308||molecularLegacy.headers().location!=="/dna_molecular_suite")throw Error("Molecular suite legacy .html URL must redirect to its canonical extensionless route");
-  if(await lab.locator(".tabs .tab-btn").count()!==4)throw Error("Embedded DNA Lab must expose all three tabs");
+  if(await lab.locator(".tabs .tab-btn").count()!==4)throw Error("Embedded DNA Lab must expose all four tabs");
    // Four-tab navigation must fit cleanly on narrow phones through desktop widths.
    for(const width of [320,360,390,520,768]){
      await page.setViewportSize({width,height:844});
