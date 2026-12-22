@@ -93,24 +93,28 @@
     /* Tabs */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 4px;
       gap: 4px;
+      min-width: 0;
     }
 
     .tab-btn {
+      min-width: 0;
       border: none;
       background: transparent;
       color: var(--muted);
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: clamp(0.62rem, 2.2vw, 0.82rem);
       font-weight: 700;
-      padding: 9px 6px;
+      line-height: 1.2;
+      padding: 9px 3px;
       border-radius: 10px;
       cursor: pointer;
+      overflow-wrap: anywhere;
       transition: all 0.2s var(--ease);
     }
 
