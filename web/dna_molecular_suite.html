@@ -1603,8 +1603,8 @@
 
       function applyLang() {
         document.documentElement.lang = lang;
-        $("btnEn").classList.toggle("active", lang === "en");
-        $("btnBn").classList.toggle("active", lang === "bn");
+        $("btnEn")?.classList.toggle("active", lang === "en");
+        $("btnBn")?.classList.toggle("active", lang === "bn");
         document.querySelectorAll("[data-i18n]").forEach((el) => {
           const key = el.dataset.i18n;
           if (I18N[lang][key]) el.textContent = I18N[lang][key];
@@ -1616,8 +1616,8 @@
         updatePlasmidUI();
       }
 
-      $("btnEn").addEventListener("click", () => { lang = "en"; applyLang(); });
-      $("btnBn").addEventListener("click", () => { lang = "bn"; applyLang(); });
+      $("btnEn")?.addEventListener("click", () => { lang = "en"; applyLang(); });
+      $("btnBn")?.addEventListener("click", () => { lang = "bn"; applyLang(); });
 
       window.setLabLanguage = (nextLanguage) => {
         if (nextLanguage !== "en" && nextLanguage !== "bn") return false;
