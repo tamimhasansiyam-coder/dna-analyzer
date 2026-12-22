@@ -373,13 +373,7 @@
 </head>
 <body>
   <div class="app">
-<!-- Tabs -->
-    <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="crispr" type="button" data-i18n="tabCrispr">CRISPR</button>
-      <button class="tab-btn" data-tab="pcr" type="button" data-i18n="tabPcr">PCR</button>
-      <button class="tab-btn" data-tab="fork" type="button" data-i18n="tabFork">Fork</button>
-      <button class="tab-btn" data-tab="plasmid" type="button" data-i18n="tabPlasmid">Plasmid</button>
-    </nav>
+
 
     <!-- 1. CRISPR-Cas9 -->
     <section id="panel-crispr" class="panel active">
@@ -1593,13 +1587,13 @@
          TABS, LANGUAGE & MAIN LOOP
          ============================================================ */
       let activeTab = "crispr";
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeTab = btn.dataset.tab;
-          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${activeTab}`));
-        });
-      });
+      function activateMolecularModule(nextModule) {
+        if (!["crispr", "pcr", "fork", "plasmid"].includes(nextModule)) return false;
+        activeTab = nextModule;
+        document.querySelectorAll(".panel").forEach((panel) => panel.classList.toggle("active", panel.id === `panel-${activeTab}`));
+        requestAnimationFrame(reportSuiteHeight);
+        return true;
+      }
 
       function applyLang() {
         document.documentElement.lang = lang;
@@ -1637,6 +1631,10 @@
         const height = Math.ceil(appHeight + verticalPadding);
         window.parent.postMessage({ type: "dna-molecular-suite-height", height }, "*");
       };
+      window.setLabModule = activateMolecularModule;
+      window.addEventListener("message", (event) => {
+        if (event.source === window.parent && event.data?.type === "dna-molecular-suite-module") activateMolecularModule(event.data.module);
+      });
       if (typeof ResizeObserver !== "undefined") {
         const suiteResizeObserver = new ResizeObserver(() => requestAnimationFrame(reportSuiteHeight));
         suiteResizeObserver.observe(document.body);
