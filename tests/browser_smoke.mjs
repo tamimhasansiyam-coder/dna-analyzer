@@ -54,8 +54,9 @@ try{
   await page.locator("#themeToggle").click();
   if(await page.locator("body").getAttribute("data-theme")!=="light"||await page.locator("#themeToggle").getAttribute("aria-pressed")!=="true"||await page.locator("#themeIcon svg circle").count()!==1)throw Error("Light theme must show Sun icon and active switch");
 
-  await page.locator("#dnaLabToggle").click();
-  if(await page.locator("#dnaLabWorkspace").isHidden())throw Error("DNA Lab workspace did not open");
+  await page.locator('[data-lab-tool="helix"]').click();
+  await page.locator("#sideDrawer").waitFor({state:"hidden",timeout:1500});
+  if(await page.locator("#dnaLabWorkspace").isHidden())throw Error("DNA Lab Helix quick jump did not open the workspace");
   const lab=page.frameLocator("#dnaLabFrame");
   await lab.locator(".app").waitFor({state:"visible",timeout:8000});
   const framePath=await page.locator("#dnaLabFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
