@@ -1619,7 +1619,24 @@
       $("btnEn").addEventListener("click", () => { lang = "en"; applyLang(); });
       $("btnBn").addEventListener("click", () => { lang = "bn"; applyLang(); });
 
+      window.setLabLanguage = (nextLanguage) => {
+        if (nextLanguage !== "en" && nextLanguage !== "bn") return false;
+        if (lang !== nextLanguage) { lang = nextLanguage; applyLang(); }
+        return true;
+      };
+      // Keep the molecular animation stage dark in both host themes by design.
+      window.setLabTheme = (theme) => theme === "light" || theme === "dark";
+      const reportSuiteHeight = () => {
+        const height = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+        window.parent.postMessage({ type: "dna-molecular-suite-height", height }, "*");
+      };
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(reportSuiteHeight).observe(document.body);
+      window.addEventListener("load", reportSuiteHeight);
+      window.addEventListener("resize", reportSuiteHeight);
+      document.querySelectorAll(".tab-btn").forEach((button) => button.addEventListener("click", () => requestAnimationFrame(reportSuiteHeight)));
+
       applyLang();
+      reportSuiteHeight();
 
       let lastTs = performance.now();
       function loop(now) {
