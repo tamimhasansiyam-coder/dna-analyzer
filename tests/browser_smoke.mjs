@@ -83,6 +83,17 @@ try{
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
   await page.waitForFunction(()=>document.body.classList.contains("drawer-open"));
+  const dnaRow=page.locator("#dnaLabToggle"),dnaChips=page.locator("#dnaLabSubnav");
+  if(await dnaRow.getAttribute("aria-expanded")!=="false"||await dnaChips.getAttribute("aria-hidden")!=="true"||await dnaChips.isVisible())throw Error("DNA Lab accordion must open collapsed");
+  await page.locator("#dnaLabToggle .drawer-chevron").click();
+  if(await dnaRow.getAttribute("aria-expanded")!=="true"||await dnaChips.getAttribute("aria-hidden")!=="false")throw Error("DNA Lab chevron click must expand accordion with aria-expanded");
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector("#dnaLabToggle .drawer-chevron")).transform==="matrix(0, 1, -1, 0, 0, 0)");
+  const chipGrid=await dnaChips.evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,paddingLeft:getComputedStyle(el).paddingLeft,rowPadding:getComputedStyle(document.querySelector("#dnaLabToggle")).paddingLeft,items:[...el.children].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};})}));
+  if(chipGrid.columns!==4||chipGrid.paddingLeft!==chipGrid.rowPadding||chipGrid.items.length!==7||chipGrid.items.some((b,i)=>i>0&&b.top<chipGrid.items[i-1].top-1))throw Error("DNA Lab quick-jump grid is not balanced/aligned: "+JSON.stringify(chipGrid));
+  await page.locator("#dnaLabToggle").click();
+  if(await dnaRow.getAttribute("aria-expanded")!=="false"||await dnaChips.isVisible())throw Error("Clicking DNA Lab row must collapse its quick-jump accordion");
+  await page.locator("#dnaLabToggle").click();
+  if(await dnaRow.getAttribute("aria-expanded")!=="true")throw Error("DNA Lab accordion could not re-expand");
   await page.locator("#languageToggle").click();
   await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.lang==="bn",null,{timeout:5000}).catch(()=>{throw Error("Global বাংলা switch did not synchronize embedded DNA Lab");});
   if((await lab.locator('[data-tab="helix"]').textContent()).trim()!=="হেলিক্স")throw Error("Embedded Lab tab labels did not switch to বাংলা");
@@ -213,7 +224,10 @@ try{
   if(JSON.stringify(drawerQuickJumps)!==JSON.stringify(["helix","mutation","expression","crispr","pcr","fork","plasmid"]))throw Error("Drawer must contain seven ordered DNA Lab quick jumps: "+JSON.stringify(drawerQuickJumps));
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
+  if(await page.locator("#dnaLabToggle").getAttribute("aria-expanded")!=="false"||await page.locator("#dnaLabSubnav").isVisible())throw Error("DNA Lab accordion must reset to collapsed when drawer reopens");
+  await page.locator("#dnaLabToggle").click();
   await page.locator('[data-lab-tool="plasmid"]').click();
+  await page.locator("#sideDrawer").waitFor({state:"hidden",timeout:1500});
   await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector('[data-tab="plasmid"]')?.classList.contains("active"),null,{timeout:7000});
   if(!await lab.locator("#panel-molecular-suite.active").isVisible()||!await suite.locator("#panel-plasmid.active").isVisible())throw Error("Drawer Plasmid quick jump did not open the selected module");
 
@@ -266,7 +280,7 @@ try{
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
-  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light with matching Sun/Moon state; seven-module horizontal navigation; seven drawer quick jumps; no nested Molecular Suite tab bar; 16 molecular language/theme/module combinations; legacy .html deep link; PWA cache v10; zero console/page errors.");
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light with matching Sun/Moon state; seven-module horizontal navigation; collapsible DNA Lab accordion with aria-expanded, aligned 4-column chips and direct quick jumps; no nested Molecular Suite tab bar; 16 molecular language/theme/module combinations; legacy .html deep link; PWA cache v10; zero console/page errors.");
   await legacyContext.close();
   await context.close();
 }finally{
