@@ -50,9 +50,9 @@ try{
   await page.locator("#languageToggle").click();
   if(await page.locator("html").getAttribute("lang")!=="en"||(await page.locator('[data-i18n="inputLabel"]').textContent()).trim()!=="INPUT")throw Error("বাংলা→EN toggle failed");
   await page.locator("#themeToggle").click();
-  if(await page.locator("body").getAttribute("data-theme")!=="dark")throw Error("Dark theme failed");
+  if(await page.locator("body").getAttribute("data-theme")!=="dark"||await page.locator("#themeToggle").getAttribute("aria-pressed")!=="false"||await page.locator("#themeIcon svg circle").count()!==0)throw Error("Dark theme must show Moon icon and inactive switch");
   await page.locator("#themeToggle").click();
-  if(await page.locator("body").getAttribute("data-theme")!=="light")throw Error("Light theme failed");
+  if(await page.locator("body").getAttribute("data-theme")!=="light"||await page.locator("#themeToggle").getAttribute("aria-pressed")!=="true"||await page.locator("#themeIcon svg circle").count()!==1)throw Error("Light theme must show Sun icon and active switch");
 
   await page.locator("#dnaLabToggle").click();
   if(await page.locator("#dnaLabWorkspace").isHidden())throw Error("DNA Lab workspace did not open");
@@ -62,16 +62,17 @@ try{
   if(!framePath.endsWith("/dna-lab-simulators"))throw Error("Iframe did not use Cloudflare's canonical extensionless route: "+framePath);
   const molecularLegacy=await page.request.get(url+"dna_molecular_suite.html",{maxRedirects:0});
   if(molecularLegacy.status()!==308||molecularLegacy.headers().location!=="/dna_molecular_suite")throw Error("Molecular suite legacy .html URL must redirect to its canonical extensionless route");
-  if(await lab.locator(".tabs .tab-btn").count()!==4)throw Error("Embedded DNA Lab must expose all four tabs");
-   // Four-tab navigation must fit cleanly on narrow phones through desktop widths.
+  if(await lab.locator(".tabs .tab-btn").count()!==7)throw Error("DNA Lab must expose one flat seven-module tab strip");
+   // The seven-module strip must scroll horizontally on narrow phones without wrapping.
    for(const width of [320,360,390,520,768]){
      await page.setViewportSize({width,height:844});
      await page.waitForTimeout(80);
      const layout=await lab.locator(".tabs").evaluate(el=>{
-       const box=el.getBoundingClientRect(),buttons=[...el.querySelectorAll(".tab-btn")].map(b=>b.getBoundingClientRect());
-       return {columns:getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,box:{left:box.left,right:box.right},buttons:buttons.map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}))};
+       const buttons=[...el.querySelectorAll(".tab-btn")].map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};});
+       const style=getComputedStyle(el);
+       return {overflowX:style.overflowX,whiteSpace:style.whiteSpace,scrollbarWidth:style.scrollbarWidth,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,buttons};
      });
-     if(layout.columns!==4||layout.scrollWidth>layout.clientWidth+1||layout.buttons.length!==4||layout.buttons.some((b,i)=>b.left<layout.box.left-1||b.right>layout.box.right+1||(i>0&&b.left<layout.buttons[i-1].right-1)))throw Error("Four-tab navigation layout broken at "+width+"px: "+JSON.stringify(layout));
+     if(layout.overflowX!=="auto"||layout.whiteSpace!=="nowrap"||layout.scrollbarWidth!=="none"||layout.buttons.length!==7||(width<=390&&layout.scrollWidth<=layout.clientWidth)||layout.buttons.some((b,i)=>Math.abs(b.top-layout.buttons[0].top)>1||(i>0&&b.left<layout.buttons[i-1].right-1)))throw Error("Seven-module horizontal strip layout broken at "+width+"px: "+JSON.stringify(layout));
    }
    await page.setViewportSize({width:390,height:844});
 
@@ -97,20 +98,20 @@ try{
   await page.locator("#drawerClose").click();
   await page.waitForTimeout(350);
 
-  // Molecular suite: verify all four additional modules, host language sync, and immutable dark animation stages.
-  await lab.locator('[data-tab="molecular-suite"]').click();
+  // Molecular suite: verify the four direct module links, host language sync, and immutable dark animation stages.
+  await lab.locator('[data-tab="crispr"]').click();
   const suite=lab.frameLocator("#molecularSuiteFrame");
-  await suite.locator(".tabs .tab-btn").first().waitFor({state:"visible",timeout:10000});
+  await suite.locator("#crisprCanvas").waitFor({state:"visible",timeout:10000});
   const suitePath=await lab.locator("#molecularSuiteFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
   if(!suitePath.endsWith("/dna_molecular_suite"))throw Error("Molecular suite iframe must use Cloudflare's canonical extensionless route: "+suitePath);
-  if(await suite.locator(".tabs .tab-btn").count()!==4)throw Error("Molecular suite must expose exactly four module tabs");
+  if(await suite.locator(".tabs, .tab-btn").count()!==0)throw Error("Nested Molecular Suite tab bar must be completely removed");
   if(await suite.locator(".header, .lang-switch, #btnEn, #btnBn").count()!==0)throw Error("Standalone Molecular Suite header/language switch must be removed");
   const suiteTabs=["crispr","pcr","fork","plasmid"];
   const canvasIds={crispr:"crisprCanvas",pcr:"pcrCanvas",fork:"forkCanvas",plasmid:"plasmidCanvas"};
   const baselineStage=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
   if(!baselineStage.includes("radial-gradient")||!baselineStage.includes("rgb(17, 34, 59)")||!baselineStage.includes("rgb(7, 16, 30)"))throw Error("Molecular animation stage lost its dark radial background: "+baselineStage);
   const assertSuiteTheme=async theme=>{
-    const colors=await suite.locator("body").evaluate(el=>["body",".tabs","#panel-crispr > .card","#panel-crispr .metrics","#crisprStatus"].map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
+    const colors=await suite.locator("body").evaluate(el=>["body",".card","#panel-crispr > .card","#panel-crispr .metrics","#crisprStatus"].map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
     if(theme==="light"&&(colors[0]!=="rgb(243, 247, 250)"||colors[1]!=="rgb(255, 255, 255)"||colors[2]!=="rgb(255, 255, 255)"||colors[3]!=="rgb(247, 250, 252)"||colors[4]!=="rgb(247, 250, 252)"))throw Error("Molecular Suite light theme surfaces failed: "+JSON.stringify(colors));
     if(theme==="dark"&&(colors[0]!=="rgb(7, 14, 26)"||colors[1]!=="rgb(15, 25, 41)"||colors[2]!=="rgb(15, 25, 41)"))throw Error("Molecular Suite dark theme surfaces failed: "+JSON.stringify(colors));
   };
@@ -148,12 +149,12 @@ try{
       await assertSuiteTheme(theme);
       await assertSuiteHeight();
       for(const name of suiteTabs){
-        await suite.locator('[data-tab="'+name+'"]').click();
-        if(!await suite.locator("#panel-"+name+".active").isVisible())throw Error("Molecular suite tab did not activate in "+language+"/"+theme+": "+name);
+        await suite.locator("body").evaluate((_,module)=>window.setLabModule(module),name);
+        if(!await suite.locator("#panel-"+name+".active").isVisible())throw Error("Molecular suite module did not activate in "+language+"/"+theme+": "+name);
         const stage=await suite.locator("#"+canvasIds[name]).evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
         if(stage!==baselineStage)throw Error("Molecular stage background changed in "+language+"/"+theme+"/"+name);
       }
-      const label=(await suite.locator('[data-i18n="tabFork"]').textContent()).trim();
+      const label=(await lab.locator('[data-tab="fork"]').textContent()).trim();
       if(label!==(language==="bn"?"ফর্ক":"Fork"))throw Error("Molecular suite language label mismatch in "+language+": "+label);
     }
   }
@@ -161,7 +162,7 @@ try{
   await setTheme("light");
   await page.waitForTimeout(320);
   await assertSuiteTheme("light");
-  await suite.locator('[data-tab="crispr"]').click();
+  await suite.locator("body").evaluate(()=>window.setLabModule("crispr"));
   await assertSuiteHeight();
   await page.setViewportSize({width:320,height:844});
   await page.waitForTimeout(180);
@@ -208,8 +209,13 @@ try{
   await lab.locator("#eModeSelect").selectOption("translation");
   if((await lab.locator("#eMrna").textContent()).trim()!=="15 nt")throw Error("Expression translation must use 15 nt mature mRNA");
 
-  const removedShortcuts=await page.locator("[data-drawer-tool]").count();
-  if(removedShortcuts!==0)throw Error("Redundant Helix/Mutation/Expression shortcuts remain in the main menu");
+  const drawerQuickJumps=await page.locator("#sideDrawer [data-lab-tool]").evaluateAll(els=>els.map(el=>el.dataset.labTool));
+  if(JSON.stringify(drawerQuickJumps)!==JSON.stringify(["helix","mutation","expression","crispr","pcr","fork","plasmid"]))throw Error("Drawer must contain seven ordered DNA Lab quick jumps: "+JSON.stringify(drawerQuickJumps));
+  await page.locator("#menuToggle").click();
+  await page.locator("#sideDrawer").waitFor({state:"visible"});
+  await page.locator('[data-lab-tool="plasmid"]').click();
+  await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector('[data-tab="plasmid"]')?.classList.contains("active"),null,{timeout:7000});
+  if(!await lab.locator("#panel-molecular-suite.active").isVisible()||!await suite.locator("#panel-plasmid.active").isVisible())throw Error("Drawer Plasmid quick jump did not open the selected module");
 
   await page.locator("#menuToggle").click();
   await page.locator("#sideDrawer").waitFor({state:"visible"});
@@ -260,7 +266,7 @@ try{
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
-  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; three legacy tabs plus four molecular tabs; 16 language/theme/module combinations; legacy .html deep link; PWA cache v10; zero console/page errors.");
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light with matching Sun/Moon state; seven-module horizontal navigation; seven drawer quick jumps; no nested Molecular Suite tab bar; 16 molecular language/theme/module combinations; legacy .html deep link; PWA cache v10; zero console/page errors.");
   await legacyContext.close();
   await context.close();
 }finally{
