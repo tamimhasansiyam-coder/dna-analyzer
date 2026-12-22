@@ -220,7 +220,7 @@ try{
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
-  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; three legacy tabs plus four molecular tabs; 16 language/theme/module combinations; legacy .html deep link; PWA cache v8; zero console/page errors.");
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; three legacy tabs plus four molecular tabs; 16 language/theme/module combinations; legacy .html deep link; PWA cache v9; zero console/page errors.");
   await legacyContext.close();
   await context.close();
 }finally{
