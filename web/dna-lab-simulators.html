@@ -421,8 +421,8 @@
 
     <!-- 4. ADDITIONAL MOLECULAR ANIMATION MODULES -->
     <section class="panel" id="panel-molecular-suite">
-      <div class="card" style="overflow:hidden;padding:0;background:#070e1a;border-color:#243550;">
-        <iframe id="molecularSuiteFrame" title="CRISPR, PCR, Replication Fork and Circular Plasmid simulations" src="./dna_molecular_suite" loading="lazy" allow="fullscreen" style="display:block;width:100%;height:1180px;border:0;background:#070e1a;"></iframe>
+      <div class="card" style="overflow:hidden;padding:0;background:var(--surface);border-color:var(--border);">
+        <iframe id="molecularSuiteFrame" title="CRISPR, PCR, Replication Fork and Circular Plasmid simulations" src="./dna_molecular_suite" loading="lazy" allow="fullscreen" style="display:block;width:100%;height:1px;border:0;background:transparent;"></iframe>
       </div>
     </section>
   </div>
@@ -690,7 +690,7 @@
     window.addEventListener("message", (event) => {
       if (event.source !== molecularSuiteFrame?.contentWindow || event.data?.type !== "dna-molecular-suite-height") return;
       const height = Number(event.data.height);
-      if (Number.isFinite(height)) molecularSuiteFrame.style.height = Math.max(900, Math.min(2600, height + 8)) + "px";
+      if (Number.isFinite(height) && height > 0) molecularSuiteFrame.style.height = Math.ceil(Math.min(2600, height + 2)) + "px";
     });
     window.setLabLanguage = (nextLanguage) => {
       if (nextLanguage !== "en" && nextLanguage !== "bn") return false;
@@ -718,6 +718,7 @@
         if (btn.dataset.tab === "molecular-suite") {
           molecularSuiteFrame?.contentWindow?.setLabLanguage?.(lang);
           molecularSuiteFrame?.contentWindow?.setLabTheme?.(document.documentElement.dataset.theme || "dark");
+          requestAnimationFrame(() => molecularSuiteFrame?.contentWindow?.postMessage({ type: "dna-molecular-suite-measure" }, "*"));
         }
       });
     });
