@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA Analyzer — Molecular Animations Suite (EN / বাংলা)</title>
+  <style>
+    :root {
+      --bg: #070e1a;
+      --surface: #0f1929;
+      --surface-alt: #162236;
+      --border: #243550;
+      --text: #f1f5f9;
+      --muted: #93a7c2;
+      --teal: #00d0e6;
+      --teal-dark: #009bb0;
+      --navy-card: #0a1526;
+      --a-col: #12b981;
+      --t-col: #f97316;
+      --c-col: #2f81f7;
+      --g-col: #ec4899;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --danger: #f43f5e;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: "Inter", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px 10px 32px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand svg { width: 38px; height: 38px; flex-shrink: 0; }
+    .brand h1 { font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+    .brand p { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .lang-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .lang-switch button.active {
+      background: var(--teal);
+      color: #04101f;
+    }
+
+    /* 4-tab bar */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 9px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #009fb3, #00d4eb);
+      color: #04101f;
+    }
+
+    .panel { display: none; flex-direction: column; gap: 12px; }
+    .panel.active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .card-pad {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 11px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: radial-gradient(circle at 50% 42%, #11223b 0%, #07101e 72%, #050b15 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: manipulation;
+    }
+
+    /* Metrics strip */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(7, 14, 26, 0.65);
+    }
+
+    .metric {
+      padding: 11px 8px;
+      text-align: center;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .metric:last-child { border-right: none; }
+    .metric-label { font-size: 0.69rem; color: var(--muted); margin-bottom: 3px; }
+    .metric-val { font-size: 0.96rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .metric-val.teal { color: var(--teal); }
+    .metric-val.amber { color: var(--amber); }
+    .metric-val.green { color: var(--a-col); }
+
+    /* Controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .pill-btn {
+      flex: 1;
+      min-width: 72px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .pill-btn:hover { border-color: rgba(0, 208, 230, 0.5); }
+    .pill-btn.active,
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #009fb3, #00d4eb);
+      color: #04101f;
+      border-color: transparent;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s var(--ease);
+    }
+    .icon-btn:hover { border-color: var(--teal); background: rgba(0, 208, 230, 0.1); }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    /* Range slider */
+    .slider-block { display: flex; flex-direction: column; gap: 7px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+    .slider-head .lbl { color: var(--muted); font-weight: 600; }
+    .slider-head .val { font-family: var(--mono); color: var(--teal); font-weight: 700; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      outline: none;
+      border: 1px solid var(--border);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 3px solid #04101f;
+      box-shadow: 0 0 0 2px rgba(0, 208, 230, 0.45);
+      cursor: pointer;
+    }
+
+    /* Status callout */
+    .status-box {
+      background: rgba(7, 14, 26, 0.72);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #d6e2f2;
+    }
+
+    /* Enzyme chips */
+    .enzyme-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .enz-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s var(--ease);
+    }
+    .enz-chip .pos { color: var(--muted); font-family: var(--mono); font-size: 0.69rem; font-weight: 600; }
+    .enz-chip.selected {
+      background: rgba(0, 208, 230, 0.16);
+      border-color: var(--chip-col, var(--teal));
+      box-shadow: 0 0 0 1px rgba(0, 208, 230, 0.25);
+    }
+    .enz-chip.selected .pos { color: var(--text); }
+
+    .frag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .frag-pill {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(0, 208, 230, 0.14);
+      border: 1px solid rgba(0, 208, 230, 0.35);
+      color: var(--teal);
+    }
+
+    /* Mini thermal chart */
+    .pcr-curve-wrap {
+      background: rgba(7, 14, 26, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px 6px;
+    }
+    .pcr-curve-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#071222" stroke="#1d3656" stroke-width="1.5"/>
+          <path d="M21 15C21 25 43 27 43 37C43 45 34 49 24 50" stroke="#00D0E6" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M43 15C43 25 21 27 21 37C21 45 30 49 40 50" stroke="#F8FAFC" stroke-width="4.2" stroke-linecap="round"/>
+          <line x1="23" y1="21" x2="41" y2="21" stroke="#00D0E6" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+          <line x1="25" y1="32" x2="39" y2="32" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+          <line x1="23" y1="43" x2="41" y2="43" stroke="#00D0E6" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+        </svg>
+        <div>
+          <h1 data-i18n="appTitle">DNA Molecular Suite</h1>
+          <p data-i18n="appSub">CRISPR · PCR · Replication · Plasmid</p>
+        </div>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button id="btnEn" class="active" type="button">EN</button>
+        <button id="btnBn" type="button">বাংলা</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="crispr" type="button" data-i18n="tabCrispr">CRISPR</button>
+      <button class="tab-btn" data-tab="pcr" type="button" data-i18n="tabPcr">PCR</button>
+      <button class="tab-btn" data-tab="fork" type="button" data-i18n="tabFork">Fork</button>
+      <button class="tab-btn" data-tab="plasmid" type="button" data-i18n="tabPlasmid">Plasmid</button>
+    </nav>
+
+    <!-- 1. CRISPR-Cas9 -->
+    <section id="panel-crispr" class="panel active">
+      <div class="card">
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#12b981"></span><span data-i18n="legTarget">Target</span></span>
+          <span class="legend-item"><span class="dot" style="background:#f59e0b"></span><span>PAM (TGG)</span></span>
+          <span class="legend-item"><span class="dot" style="background:#ec4899"></span><span>gRNA</span></span>
+          <span class="legend-item"><span class="dot" style="background:#a855f7"></span><span data-i18n="legDonor">Donor DNA</span></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="crisprCanvas" width="1040" height="540"></canvas>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label" data-i18n="mCrisprStage">Stage</div>
+            <div id="crisprStageVal" class="metric-val teal">Ready</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mCrisprPam">PAM Site</div>
+            <div class="metric-val amber">TGG</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mCrisprCut">DSB Status</div>
+            <div id="crisprCutVal" class="metric-val">Intact</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-pad">
+          <div class="btn-row">
+            <button id="crisprPlayBtn" class="icon-btn" type="button" aria-label="Play or pause"></button>
+            <button class="pill-btn active" data-cstep="0" type="button" data-i18n="cBtn0">0. Ready</button>
+            <button class="pill-btn" data-cstep="1" type="button" data-i18n="cBtn1">1. Bind</button>
+            <button class="pill-btn" data-cstep="2" type="button" data-i18n="cBtn2">2. Cut</button>
+            <button class="pill-btn" data-cstep="3" type="button" data-i18n="cBtn3">3. Repair</button>
+          </div>
+          <div id="crisprStatus" class="status-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PCR Thermal Cycle -->
+    <section id="panel-pcr" class="panel">
+      <div class="card">
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#ef4444"></span><span>95°C Denature</span></span>
+          <span class="legend-item"><span class="dot" style="background:#38bdf8"></span><span>55°C Anneal</span></span>
+          <span class="legend-item"><span class="dot" style="background:#12b981"></span><span>72°C Extend</span></span>
+          <span class="legend-item"><span class="dot" style="background:#ec4899"></span><span data-i18n="legPrimers">Primers</span></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="pcrCanvas" width="1040" height="540"></canvas>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label" data-i18n="mPcrCycle">Cycle</div>
+            <div id="pcrCycleVal" class="metric-val teal">1</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mPcrTemp">Temp</div>
+            <div id="pcrTempVal" class="metric-val amber">25°C</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mPcrCopies">DNA Copies</div>
+            <div id="pcrCopiesVal" class="metric-val green">1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-pad">
+          <div class="pcr-curve-wrap">
+            <div class="pcr-curve-head">
+              <span data-i18n="pcrCurveTitle">Thermal Profile (Cycle 1)</span>
+              <span id="pcrPhaseBadge" style="color:var(--teal);font-weight:700;">Idle</span>
+            </div>
+            <svg id="pcrCurveSvg" viewBox="0 0 480 78" width="100%" height="78" aria-hidden="true"></svg>
+          </div>
+          <div class="btn-row">
+            <button id="pcrPlayBtn" class="icon-btn" type="button" aria-label="Auto play PCR"></button>
+            <button id="pcrNextBtn" class="pill-btn primary" type="button" data-i18n="pcrNext">Next PCR Step</button>
+            <button id="pcrResetBtn" class="pill-btn" type="button" style="flex:0.45;" data-i18n="btnReset">Reset</button>
+          </div>
+          <div id="pcrStatus" class="status-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Replication Fork -->
+    <section id="panel-fork" class="panel">
+      <div class="card">
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#f59e0b"></span><span>Helicase</span></span>
+          <span class="legend-item"><span class="dot" style="background:#12b981"></span><span data-i18n="legLeading">Leading (5'→3')</span></span>
+          <span class="legend-item"><span class="dot" style="background:#ec4899"></span><span data-i18n="legLagging">Okazaki</span></span>
+          <span class="legend-item"><span class="dot" style="background:#00d0e6"></span><span>DNA Pol III</span></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="forkCanvas" width="1040" height="520"></canvas>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label" data-i18n="mForkUnwound">Unwound</div>
+            <div id="forkPctVal" class="metric-val teal">32%</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mForkFragments">Okazaki Fragments</div>
+            <div id="forkFragVal" class="metric-val amber">2</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mForkMode">Direction</div>
+            <div class="metric-val">5′ → 3′</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-pad">
+          <div class="btn-row">
+            <button id="forkPlayBtn" class="icon-btn" type="button" aria-label="Auto unwind"></button>
+            <div class="slider-block" style="flex:1;">
+              <div class="slider-head">
+                <span class="lbl" data-i18n="forkSliderLbl">Helicase Unwinding Position</span>
+                <span id="forkSliderVal" class="val">32%</span>
+              </div>
+              <input id="forkSlider" type="range" min="18" max="86" value="32" step="0.5" />
+            </div>
+          </div>
+          <div id="forkStatus" class="status-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Circular Plasmid Map -->
+    <section id="panel-plasmid" class="panel">
+      <div class="card">
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#ef4444"></span><span>EcoRI</span></span>
+          <span class="legend-item"><span class="dot" style="background:#f59e0b"></span><span>BamHI</span></span>
+          <span class="legend-item"><span class="dot" style="background:#12b981"></span><span>HindIII</span></span>
+          <span class="legend-item"><span class="dot" style="background:#a855f7"></span><span>PstI</span></span>
+          <span class="legend-item"><span class="dot" style="background:#38bdf8"></span><span>SalI</span></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="plasmidCanvas" width="1040" height="760"></canvas>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label" data-i18n="mPlSize">Plasmid Size</div>
+            <div class="metric-val teal">2,686 bp</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mPlCuts">Active Cuts</div>
+            <div id="plCutCountVal" class="metric-val amber">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" data-i18n="mPlFrags">Fragments</div>
+            <div id="plFragCountVal" class="metric-val green">1 (Circular)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:0.78rem;color:var(--muted);font-weight:700;" data-i18n="plPickLbl">Select enzymes (virtual single / double digest)</span>
+            <button id="plClearBtn" type="button" style="border:none;background:transparent;color:var(--teal);font-family:inherit;font-size:0.74rem;font-weight:700;cursor:pointer;" data-i18n="btnClear">Clear</button>
+          </div>
+          <div id="enzymeGrid" class="enzyme-grid"></div>
+          <div id="plStatus" class="status-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note" data-i18n="footerNote">Educational molecular simulation · Exact dark-stage visual parity</p>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+      const PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+
+      /* ============================================================
+         CENTRALIZED I18N (EN <-> বাংলা)
+         ============================================================ */
+      let lang = "en";
+      const I18N = {
+        en: {
+          appTitle: "DNA Molecular Suite",
+          appSub: "CRISPR · PCR · Replication · Plasmid",
+          tabCrispr: "CRISPR",
+          tabPcr: "PCR",
+          tabFork: "Fork",
+          tabPlasmid: "Plasmid",
+          legTarget: "Target",
+          legDonor: "Donor DNA",
+          legPrimers: "Primers",
+          legLeading: "Leading (5'→3')",
+          legLagging: "Okazaki",
+          mCrisprStage: "Stage",
+          mCrisprPam: "PAM Site",
+          mCrisprCut: "DSB Status",
+          cBtn0: "0. Ready",
+          cBtn1: "1. Bind",
+          cBtn2: "2. Cut",
+          cBtn3: "3. Repair",
+          cStageNames: ["Ready", "Binding", "Cleaved", "Repaired"],
+          cCutNames: ["Intact", "Locked", "DSB Break", "Ligated"],
+          cStatus: [
+            "Tap Play or step buttons above to simulate CRISPR-Cas9 gene editing near the <strong>TGG (PAM)</strong> sequence.",
+            "<strong>1. Target Recognition:</strong> Cas9 locks onto the <strong>TGG</strong> PAM motif and <strong>gRNA</strong> pairs base-by-base with the target strand.",
+            "<strong>2. Double-Strand Break:</strong> Cas9 cleaves both DNA strands cleanly <strong>3 bp upstream of PAM</strong>.",
+            "<strong>3. Homology-Directed Repair:</strong> Donor DNA template inserts smoothly across the break and seals both strands."
+          ],
+          cCanvasComplex: "Cas9–gRNA Complex",
+          cCanvasDonor: "HDR Donor Template",
+          mPcrCycle: "Cycle",
+          mPcrTemp: "Temp",
+          mPcrCopies: "DNA Copies",
+          pcrCurveTitle: "Thermal Profile (3-Step Cycle)",
+          pcrNext: "Next PCR Step",
+          btnReset: "Reset",
+          btnClear: "Clear",
+          pcrPhases: ["Idle", "Denature", "Anneal", "Extend"],
+          pcrStatus: [
+            "Tap <strong>Next PCR Step</strong> or Play to run Denaturation (95°C), Annealing (55°C), and Extension (72°C).",
+            "<strong>Denaturation (95°C):</strong> Thermal energy breaks hydrogen bonds and separates the two DNA strands.",
+            "<strong>Annealing (55°C):</strong> Forward and reverse primers hybridize to complementary 3′ target ends.",
+            "<strong>Extension (72°C):</strong> Taq Polymerase synthesizes new daughter strands, doubling copies to <strong>{n}</strong>."
+          ],
+          pcrTaq: "Taq Pol",
+          pcrPrimerF: "Primer",
+          mForkUnwound: "Unwound",
+          mForkFragments: "Okazaki Fragments",
+          mForkMode: "Direction",
+          forkSliderLbl: "Helicase Unwinding Position",
+          forkStatus: "Drag the slider or tap Play to move <strong>Helicase</strong> forward. Top strand synthesizes continuously (<strong>5′→3′ Leading</strong>), while the bottom strand builds discontinuous <strong>Okazaki fragments</strong>.",
+          forkLeadLbl: "Leading Strand (Continuous)",
+          forkLagLbl: "Lagging Strand (Okazaki)",
+          mPlSize: "Plasmid Size",
+          mPlCuts: "Active Cuts",
+          mPlFrags: "Fragments",
+          plPickLbl: "Select enzymes (virtual single / double digest)",
+          plCirc: "1 (Circular)",
+          plTapHint: "Tap any restriction enzyme chip below or directly on the <strong>pDNA-2686</strong> plasmid map to simulate single or double restriction digestion.",
+          plSingle: "<strong>{e}</strong> cuts at <strong>{p} bp</strong>, linearizing the circular plasmid into <strong>1 fragment (2,686 bp)</strong>.",
+          plMulti: "Selected <strong>{es}</strong> — digest produces <strong>{k} linear fragments</strong>:",
+          footerNote: "Educational molecular simulation · Dark-stage HiDPI Canvas"
+        },
+        bn: {
+          appTitle: "DNA মলিকুলার স্যুট",
+          appSub: "CRISPR · PCR · রেপ্লিকেশন · প্লাজমিড",
+          tabCrispr: "CRISPR",
+          tabPcr: "PCR",
+          tabFork: "ফর্ক",
+          tabPlasmid: "প্লাজমিড",
+          legTarget: "টার্গেট",
+          legDonor: "ডোনার DNA",
+          legPrimers: "প্রাইমার",
+          legLeading: "লিডিং (5'→3')",
+          legLagging: "ওকাজাকি",
+          mCrisprStage: "ধাপ",
+          mCrisprPam: "PAM সাইট",
+          mCrisprCut: "DSB অবস্থা",
+          cBtn0: "০. প্রস্তুত",
+          cBtn1: "১. বাইন্ড",
+          cBtn2: "২. কাট",
+          cBtn3: "৩. রিপেয়ার",
+          cStageNames: ["প্রস্তুত", "বাইন্ডিং", "কর্তিত", "মেরামত"],
+          cCutNames: ["অক্ষত", "লকড", "DSB ভাঙা", "জোড়া"],
+          cStatus: [
+            "<strong>TGG (PAM)</strong> সিকোয়েন্সের পাশে CRISPR-Cas9 জিন এডিটিং দেখতে Play বা ধাপের বাটনে ক্লিক করো।",
+            "<strong>১. টার্গেট শনাক্তকরণ:</strong> Cas9 <strong>TGG</strong> PAM-এ যুক্ত হয় এবং <strong>gRNA</strong> টার্গেট স্ট্র্যান্ডের সাথে বেস-পেয়ার করে।",
+            "<strong>২. ডাবল-স্ট্র্যান্ড কাট:</strong> Cas9 PAM-এর ঠিক <strong>৩ bp আগে</strong> দুটি স্ট্র্যান্ডই কেটে ফেলে।",
+            "<strong>৩. HDR মেরামত:</strong> ডোনার DNA টেমপ্লেট কাটা অংশে বসে গিয়ে দুটি স্ট্র্যান্ডই জোড়া লাগিয়ে দেয়।"
+          ],
+          cCanvasComplex: "Cas9–gRNA কমপ্লেক্স",
+          cCanvasDonor: "HDR ডোনার টেমপ্লেট",
+          mPcrCycle: "সাইকেল",
+          mPcrTemp: "তাপমাত্রা",
+          mPcrCopies: "DNA কপি",
+          pcrCurveTitle: "তাপমাত্রা গ্রাফ (৩-ধাপের সাইকেল)",
+          pcrNext: "পরবর্তী PCR ধাপ",
+          btnReset: "রিসেট",
+          btnClear: "মুছুন",
+          pcrPhases: ["স্থির", "ডিনাচার", "অ্যানিল", "এক্সটেন্ড"],
+          pcrStatus: [
+            "ডিনাচারেশন (95°C), অ্যানিলিং (55°C) ও এক্সটেনশন (72°C) চালাতে <strong>পরবর্তী PCR ধাপ</strong> বা Play চাপো।",
+            "<strong>ডিনাচারেশন (95°C):</strong> তাপে হাইড্রোজেন বন্ধন ভেঙে দুটি DNA স্ট্র্যান্ড আলাদা হয়ে যায়।",
+            "<strong>অ্যানিলিং (55°C):</strong> ফরওয়ার্ড ও রিভার্স প্রাইমার 3′ প্রান্তে যুক্ত হয়।",
+            "<strong>এক্সটেনশন (72°C):</strong> Taq Polymerase নতুন স্ট্র্যান্ড তৈরি করে—মোট কপি দ্বিগুণ হয়ে <strong>{n}</strong>।"
+          ],
+          pcrTaq: "Taq পলিমারেজ",
+          pcrPrimerF: "প্রাইমার",
+          mForkUnwound: "খোলা অংশ",
+          mForkFragments: "ওকাজাকি খণ্ড",
+          mForkMode: "দিক",
+          forkSliderLbl: "হেলিকেজ আনওয়াইন্ডিং অবস্থান",
+          forkStatus: "স্লাইডার টেনে বা Play চেপে <strong>হেলিকেজ</strong> সামনে নাও। উপরের স্ট্র্যান্ড টানা তৈরি হয় (<strong>5′→3′ লিডিং</strong>), আর নিচের স্ট্র্যান্ডে খণ্ড খণ্ড <strong>ওকাজাকি ফ্র্যাগমেন্ট</strong> তৈরি হয়।",
+          forkLeadLbl: "লিডিং স্ট্র্যান্ড (অবিচ্ছিন্ন)",
+          forkLagLbl: "ল্যাগিং স্ট্র্যান্ড (ওকাজাকি)",
+          mPlSize: "প্লাজমিড দৈর্ঘ্য",
+          mPlCuts: "সক্রিয় কাট",
+          mPlFrags: "খণ্ড সংখ্যা",
+          plPickLbl: "এনজাইম বেছে নাও (সিঙ্গেল / ডাবল ডাইজেস্ট)",
+          plCirc: "১ (বৃত্তাকার)",
+          plTapHint: "যেকোনো রেস্ট্রিকশন এনজাইম চিপে বা সরাসরি <strong>pDNA-2686</strong> ম্যাপে ক্লিক করে সিঙ্গেল বা ডাবল ডাইজেস্ট দেখো।",
+          plSingle: "<strong>{e}</strong> কাটে <strong>{p} bp</strong> অবস্থানে—বৃত্তাকার প্লাজমিডটি খুলে <strong>১টি লিনিয়ার খণ্ড (২,৬৮৬ bp)</strong> তৈরি করে।",
+          plMulti: "নির্বাচিত <strong>{es}</strong> — ডাইজেস্টে মোট <strong>{k}টি লিনিয়ার খণ্ড</strong> পাওয়া যাবে:",
+          footerNote: "শিক্ষামূলক মলিকুলার সিমুলেশন · ডার্ক-স্টেজ হাই-DPI ক্যানভাস"
+        }
+      };
+
+      const t = (k) => I18N[lang][k];
+      const baseCol = { A: "#12b981", T: "#f97316", C: "#2f81f7", G: "#ec4899", U: "#f59e0b" };
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawStageGrid(ctx, w, h, glowX, glowY, glowCol) {
+        const bg = ctx.createRadialGradient(glowX, glowY, 20, w / 2, h / 2, Math.max(w, h) * 0.72);
+        bg.addColorStop(0, glowCol || "rgba(0, 208, 230, 0.14)");
+        bg.addColorStop(0.45, "#0d1c32");
+        bg.addColorStop(1, "#060d18");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.05)";
+        ctx.lineWidth = 1;
+        for (let x = 40; x < w; x += 48) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 40; y < h; y += 48) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+      }
+
+      function drawBasePill(ctx, cx, cy, ch, w, h, fill, textCol = "#04101f", stroke = null, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        drawRoundRect(ctx, cx - w / 2, cy - h / 2, w, h, 8);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+        }
+        ctx.fillStyle = textCol;
+        ctx.font = `800 ${Math.round(h * 0.56)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ch, cx, cy + 1);
+        ctx.restore();
+      }
+
+      /* ============================================================
+         1. CRISPR-Cas9 SIMULATOR
+         ============================================================ */
+      const cCanvas = $("crisprCanvas");
+      const cCtx = cCanvas.getContext("2d");
+      const cTopSeq = "ATGCATGGCTGACTAGTGGGCTA"; // 23 bp; target 4..15 (12 bp), PAM 16..18 (TGG), cut between 12 & 13
+      const cBotSeq = "TACGTACCGACTGATCACCCGAT";
+      const cGRNA   = "UACCGACUGAUC";
+      const cDonorT = "ACGTGA";
+      const cDonorB = "TGCACT";
+      let cTarget = 0, cAnim = 0, cPlaying = false, cAutoTimer = 0;
+
+      function updateCrisprUI() {
+        $("crisprStageVal").textContent = t("cStageNames")[cTarget];
+        $("crisprCutVal").textContent = t("cCutNames")[cTarget];
+        $("crisprStatus").innerHTML = t("cStatus")[cTarget];
+        $("crisprPlayBtn").innerHTML = cPlaying ? PAUSE_SVG : PLAY_SVG;
+        document.querySelectorAll("[data-cstep]").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.cstep) === cTarget);
+        });
+      }
+
+      function drawCrispr(timeSec) {
+        const W = cCanvas.width, H = cCanvas.height;
+        const glowCol = cTarget === 2 ? "rgba(244, 63, 94, 0.16)" : cTarget === 3 ? "rgba(168, 85, 247, 0.18)" : "rgba(0, 208, 230, 0.14)";
+        drawStageGrid(cCtx, W, H, W * 0.52, H * 0.5, glowCol);
+
+        const smooth = cAnim; // 0..3
+        const bindP = Math.max(0, Math.min(1, smooth));         // 0->1
+        const cutP  = Math.max(0, Math.min(1, smooth - 1));     // 1->2
+        const repP  = Math.max(0, Math.min(1, smooth - 2));     // 2->3
+
+        const n = cTopSeq.length;
+        const pitch = 39;
+        const baseW = 31, baseH = 38;
+        const startX = (W - (n - 1) * pitch) / 2;
+        const cy = H * 0.52;
+        const gapSep = bindP * 26 * (1 - repP * 0.5);
+        const cutIdx = 13; // right after 13th base (3 bp upstream of PAM at 16)
+        const cutShift = cutP * (1 - repP) * 28;
+        const insertShift = repP * 118;
+
+        // Cas9 RNP translucent envelope
+        const casAlpha = bindP * (1 - repP * 0.88);
+        if (casAlpha > 0.02) {
+          cCtx.save();
+          cCtx.globalAlpha = casAlpha;
+          const cx0 = startX + 10.8 * pitch + (repP * 30);
+          const rg = cCtx.createRadialGradient(cx0, cy - 6, 30, cx0, cy - 6, 250);
+          rg.addColorStop(0, "rgba(0, 208, 230, 0.28)");
+          rg.addColorStop(0.65, "rgba(56, 189, 248, 0.10)");
+          rg.addColorStop(1, "rgba(0, 208, 230, 0.0)");
+          drawRoundRect(cCtx, cx0 - 255, cy - 132, 510, 264, 96);
+          cCtx.fillStyle = rg;
+          cCtx.fill();
+          cCtx.lineWidth = 2.5;
+          cCtx.strokeStyle = cutP > 0.1 && repP < 0.8 ? "rgba(244, 63, 94, 0.72)" : "rgba(0, 208, 230, 0.55)";
+          cCtx.setLineDash([10, 8]);
+          cCtx.stroke();
+          cCtx.setLineDash([]);
+          cCtx.fillStyle = "#9be8f4";
+          cCtx.font = "700 18px Inter, system-ui, sans-serif";
+          cCtx.textAlign = "center";
+          cCtx.fillText(t("cCanvasComplex"), cx0, cy - 146);
+          cCtx.restore();
+        }
+
+        // Compute base X positions
+        const baseX = (i) => {
+          let x = startX + i * pitch - insertShift * 0.5;
+          if (i >= cutIdx) x += cutShift + insertShift;
+          return x;
+        };
+
+        // Top & bottom backbone ribbons
+        const topY = (i) => {
+          const inBubble = i >= 4 && i <= 15;
+          return cy - 52 - (inBubble ? gapSep : 0);
+        };
+        const botY = (i) => {
+          const inBubble = i >= 4 && i <= 15;
+          return cy + 52 + (inBubble ? gapSep : 0);
+        };
+
+        // Draw backbones left & right of cut
+        const drawBackboneSeg = (from, to, yFn, col) => {
+          cCtx.save();
+          cCtx.strokeStyle = col;
+          cCtx.lineWidth = 6;
+          cCtx.lineCap = "round";
+          cCtx.beginPath();
+          for (let i = from; i <= to; i++) {
+            const x = baseX(i), y = yFn(i);
+            if (i === from) cCtx.moveTo(x, y);
+            else cCtx.lineTo(x, y);
+          }
+          cCtx.stroke();
+          cCtx.restore();
+        };
+        if (cutP > 0.08 && repP < 0.92) {
+          drawBackboneSeg(0, cutIdx - 1, topY, "rgba(0,208,230,0.45)");
+          drawBackboneSeg(cutIdx, n - 1, topY, "rgba(0,208,230,0.45)");
+          drawBackboneSeg(0, cutIdx - 1, botY, "rgba(129,140,248,0.45)");
+          drawBackboneSeg(cutIdx, n - 1, botY, "rgba(129,140,248,0.45)");
+        } else {
+          drawBackboneSeg(0, n - 1, topY, "rgba(0,208,230,0.5)");
+          drawBackboneSeg(0, n - 1, botY, "rgba(129,140,248,0.5)");
+        }
+
+        // H-bonds
+        for (let i = 0; i < n; i++) {
+          const inBubble = i >= 4 && i <= 15;
+          const a = inBubble ? (1 - bindP) : 1;
+          if (a <= 0.05) continue;
+          const x = baseX(i);
+          cCtx.save();
+          cCtx.globalAlpha = a * 0.65;
+          cCtx.strokeStyle = "#94a3b8";
+          cCtx.lineWidth = 2;
+          cCtx.setLineDash([4, 5]);
+          cCtx.beginPath();
+          cCtx.moveTo(x, topY(i) + baseH / 2);
+          cCtx.lineTo(x, botY(i) - baseH / 2);
+          cCtx.stroke();
+          cCtx.restore();
+        }
+
+        // Target / PAM bracket labels
+        const tx1 = baseX(4) - 18, tx2 = baseX(15) + 18;
+        cCtx.save();
+        cCtx.strokeStyle = "rgba(18, 185, 129, 0.7)";
+        cCtx.lineWidth = 2;
+        cCtx.beginPath();
+        cCtx.moveTo(tx1, cy - 110 - gapSep * 0.35);
+        cCtx.lineTo(tx1, cy - 118 - gapSep * 0.35);
+        cCtx.lineTo(tx2, cy - 118 - gapSep * 0.35);
+        cCtx.lineTo(tx2, cy - 110 - gapSep * 0.35);
+        cCtx.stroke();
+        cCtx.fillStyle = "#34d399";
+        cCtx.font = "700 16px Inter, system-ui, sans-serif";
+        cCtx.textAlign = "center";
+        cCtx.fillText(t("legTarget"), (tx1 + tx2) / 2, cy - 127 - gapSep * 0.35);
+
+        const px1 = baseX(16) - 16, px2 = baseX(18) + 16;
+        cCtx.fillStyle = "#fbbf24";
+        cCtx.font = "800 15px Inter, system-ui, sans-serif";
+        cCtx.fillText("PAM", (px1 + px2) / 2, cy - 86);
+        cCtx.restore();
+
+        // Bases
+        for (let i = 0; i < n; i++) {
+          const x = baseX(i);
+          const isTarget = i >= 4 && i <= 15;
+          const isPam = i >= 16 && i <= 18;
+          const fillTop = isPam ? "#f59e0b" : isTarget ? "#12b981" : "#223654";
+          const fillBot = isPam ? "#d97706" : isTarget ? "#0f766e" : "#1a2a44";
+          const txtTop = (isPam || isTarget) ? "#04101f" : "#dbeafe";
+          const txtBot = (isPam || isTarget) ? "#04101f" : "#bfdbfe";
+          drawBasePill(cCtx, x, topY(i), cTopSeq[i], baseW, baseH, fillTop, txtTop);
+          drawBasePill(cCtx, x, botY(i), cBotSeq[i], baseW, baseH, fillBot, txtBot);
+        }
+
+        // 5' / 3' labels
+        cCtx.fillStyle = "#93a7c2";
+        cCtx.font = "700 16px ui-monospace, monospace";
+        cCtx.textAlign = "right";
+        cCtx.fillText("5′", baseX(0) - 24, topY(0) + 5);
+        cCtx.fillText("3′", baseX(0) - 24, botY(0) + 5);
+        cCtx.textAlign = "left";
+        cCtx.fillText("3′", baseX(n - 1) + 24, topY(n - 1) + 5);
+        cCtx.fillText("5′", baseX(n - 1) + 24, botY(n - 1) + 5);
+
+        // gRNA ribbon binding inside bubble
+        const gAlpha = bindP * (1 - repP * 0.9);
+        if (gAlpha > 0.03) {
+          cCtx.save();
+          cCtx.globalAlpha = gAlpha;
+          const drop = (1 - bindP) * 90;
+          const gy = cy + 2 + drop;
+          for (let j = 0; j < cGRNA.length; j++) {
+            const x = baseX(4 + j);
+            cCtx.shadowColor = "#ec4899";
+            cCtx.shadowBlur = 12;
+            drawBasePill(cCtx, x, gy, cGRNA[j], 27, 29, "#ec4899", "#ffffff");
+          }
+          cCtx.shadowBlur = 0;
+          cCtx.fillStyle = "#f9a8d4";
+          cCtx.font = "700 15px ui-monospace, monospace";
+          cCtx.textAlign = "right";
+          cCtx.fillText("gRNA 3′", baseX(4) - 22, gy + 5);
+          cCtx.restore();
+        }
+
+        // Cut flash indicators
+        if (cutP > 0.12 && repP < 0.75) {
+          const cutX = (baseX(cutIdx - 1) + baseX(cutIdx)) / 2;
+          const pulse = 0.65 + 0.35 * Math.sin(timeSec * 8);
+          cCtx.save();
+          cCtx.strokeStyle = `rgba(244, 63, 94, ${pulse * (1 - repP)})`;
+          cCtx.lineWidth = 3;
+          cCtx.setLineDash([7, 6]);
+          cCtx.beginPath();
+          cCtx.moveTo(cutX, cy - 115);
+          cCtx.lineTo(cutX, cy + 115);
+          cCtx.stroke();
+          cCtx.setLineDash([]);
+          // Twin glowing cut triangles
+          cCtx.fillStyle = `rgba(244, 63, 94, ${pulse * (1 - repP)})`;
+          cCtx.beginPath(); cCtx.moveTo(cutX, cy - 95); cCtx.lineTo(cutX - 11, cy - 114); cCtx.lineTo(cutX + 11, cy - 114); cCtx.closePath(); cCtx.fill();
+          cCtx.beginPath(); cCtx.moveTo(cutX, cy + 95); cCtx.lineTo(cutX - 11, cy + 114); cCtx.lineTo(cutX + 11, cy + 114); cCtx.closePath(); cCtx.fill();
+          cCtx.fillStyle = "#fda4af";
+          cCtx.font = "800 15px Inter, system-ui, sans-serif";
+          cCtx.textAlign = "center";
+          cCtx.fillText("DSB (-3 bp)", cutX, cy + 140);
+          cCtx.restore();
+        }
+
+        // Donor DNA insertion during HDR repair
+        if (repP > 0.05) {
+          const slideY = (1 - repP) * 140;
+          const midX = (baseX(cutIdx - 1) + baseX(cutIdx)) / 2;
+          const dPitch = 28;
+          cCtx.save();
+          cCtx.globalAlpha = repP;
+          cCtx.shadowColor = "#a855f7";
+          cCtx.shadowBlur = 14;
+          for (let k = 0; k < cDonorT.length; k++) {
+            const dx = midX + (k - (cDonorT.length - 1) / 2) * dPitch;
+            drawBasePill(cCtx, dx, cy - 52 + slideY, cDonorT[k], 24, 34, "#a855f7", "#ffffff");
+            drawBasePill(cCtx, dx, cy + 52 + slideY, cDonorB[k], 24, 34, "#7e22ce", "#ffffff");
+          }
+          cCtx.shadowBlur = 0;
+          cCtx.fillStyle = "#d8b4fe";
+          cCtx.font = "700 16px Inter, system-ui, sans-serif";
+          cCtx.textAlign = "center";
+          cCtx.fillText(t("cCanvasDonor"), midX, cy + 118 + slideY * 0.4);
+          cCtx.restore();
+        }
+      }
+
+      document.querySelectorAll("[data-cstep]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          cTarget = Number(btn.dataset.cstep);
+          cPlaying = false;
+          updateCrisprUI();
+        });
+      });
+
+      $("crisprPlayBtn").addEventListener("click", () => {
+        cPlaying = !cPlaying;
+        cAutoTimer = 0;
+        if (cPlaying && cTarget === 3) cTarget = 0;
+        updateCrisprUI();
+      });
+
+      /* ============================================================
+         2. PCR THERMAL CYCLE SIMULATOR
+         ============================================================ */
+      const pCanvas = $("pcrCanvas");
+      const pCtx = pCanvas.getContext("2d");
+      const pTop = "ATGCGTACGCTAGCATGCTA";
+      const pBot = "TACGCATGCGATCGTACGAT";
+      let pPhase = 0; // 0 idle, 1 denature, 2 anneal, 3 extend
+      let pCycle = 1, pCopies = 1, pPhaseProg = 0, pPlaying = false, pAutoClock = 0;
+
+      function updatePcrCurve() {
+        const svg = $("pcrCurveSvg");
+        const pts = "15,66 75,66 115,12 205,12 250,48 330,48 368,26 465,26";
+        const activeX = pPhase === 0 ? 45 : pPhase === 1 ? 160 : pPhase === 2 ? 290 : 416;
+        const activeY = pPhase === 0 ? 66 : pPhase === 1 ? 12 : pPhase === 2 ? 48 : 26;
+        const col = pPhase === 1 ? "#ef4444" : pPhase === 2 ? "#38bdf8" : pPhase === 3 ? "#12b981" : "#00d0e6";
+        svg.innerHTML = `
+          <polyline fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+          <line x1="15" y1="12" x2="465" y2="12" stroke="rgba(239,68,68,0.16)" stroke-dasharray="4,4"/>
+          <line x1="15" y1="48" x2="465" y2="48" stroke="rgba(56,189,248,0.16)" stroke-dasharray="4,4"/>
+          <line x1="15" y1="26" x2="465" y2="26" stroke="rgba(18,185,129,0.16)" stroke-dasharray="4,4"/>
+          <text x="160" y="9" text-anchor="middle" fill="#f87171" font-size="9" font-weight="700">95°C</text>
+          <text x="290" y="61" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="700">55°C</text>
+          <text x="416" y="21" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">72°C</text>
+          <circle cx="${activeX}" cy="${activeY}" r="7" fill="${col}" stroke="#070e1a" stroke-width="2"/>
+        `;
+      }
+
+      function updatePcrUI() {
+        $("pcrCycleVal").textContent = pCycle;
+        const tempEl = $("pcrTempVal");
+        const tempStr = pPhase === 1 ? "95°C" : pPhase === 2 ? "55°C" : pPhase === 3 ? "72°C" : "25°C";
+        tempEl.textContent = tempStr;
+        tempEl.style.color = pPhase === 1 ? "#f87171" : pPhase === 2 ? "#38bdf8" : pPhase === 3 ? "#34d399" : "#f59e0b";
+        $("pcrCopiesVal").textContent = pCopies.toLocaleString();
+        $("pcrPhaseBadge").textContent = t("pcrPhases")[pPhase];
+        $("pcrPhaseBadge").style.color = tempEl.style.color;
+        $("pcrStatus").innerHTML = t("pcrStatus")[pPhase].replace("{n}", pCopies.toLocaleString());
+        $("pcrPlayBtn").innerHTML = pPlaying ? PAUSE_SVG : PLAY_SVG;
+        updatePcrCurve();
+      }
+
+      function stepPcr() {
+        pPhase = (pPhase % 3) + 1;
+        pPhaseProg = 0;
+        if (pPhase === 1 && pCopies > 1) pCycle = Math.min(30, pCycle + 1);
+        if (pPhase === 3) pCopies = Math.min(1048576, pCopies * 2);
+        updatePcrUI();
+      }
+
+      $("pcrNextBtn").addEventListener("click", () => {
+        pPlaying = false;
+        stepPcr();
+      });
+      $("pcrPlayBtn").addEventListener("click", () => {
+        pPlaying = !pPlaying;
+        pAutoClock = 0;
+        if (pPlaying && pPhase === 0) stepPcr();
+        updatePcrUI();
+      });
+      $("pcrResetBtn").addEventListener("click", () => {
+        pPlaying = false; pPhase = 0; pCycle = 1; pCopies = 1; pPhaseProg = 0;
+        updatePcrUI();
+      });
+
+      function drawPcr(timeSec) {
+        const W = pCanvas.width, H = pCanvas.height;
+        const glow = pPhase === 1 ? "rgba(239, 68, 68, 0.18)" : pPhase === 2 ? "rgba(56, 189, 248, 0.18)" : pPhase === 3 ? "rgba(18, 185, 129, 0.18)" : "rgba(0, 208, 230, 0.12)";
+        drawStageGrid(pCtx, W, H, W / 2, H / 2, glow);
+
+        const n = pTop.length;
+        const pitch = 42;
+        const startX = (W - (n - 1) * pitch) / 2;
+        const cy = H * 0.5;
+        const sep = pPhase === 0 ? 36 : pPhase === 1 ? (36 + pPhaseProg * 78) : pPhase === 2 ? 114 : (114 - pPhaseProg * 14);
+        const topY = cy - sep;
+        const botY = cy + sep;
+
+        // Subtle heat shimmer badge
+        pCtx.save();
+        const badgeCol = pPhase === 1 ? "#f87171" : pPhase === 2 ? "#38bdf8" : pPhase === 3 ? "#34d399" : "#93a7c2";
+        const badgeTxt = pPhase === 1 ? "95°C · " + t("pcrPhases")[1] : pPhase === 2 ? "55°C · " + t("pcrPhases")[2] : pPhase === 3 ? "72°C · " + t("pcrPhases")[3] : "25°C · " + t("pcrPhases")[0];
+        drawRoundRect(pCtx, W / 2 - 118, 28, 236, 38, 19);
+        pCtx.fillStyle = "rgba(15, 25, 41, 0.85)";
+        pCtx.fill();
+        pCtx.strokeStyle = badgeCol;
+        pCtx.lineWidth = 1.8;
+        pCtx.stroke();
+        pCtx.fillStyle = badgeCol;
+        pCtx.font = "800 17px Inter, system-ui, sans-serif";
+        pCtx.textAlign = "center";
+        pCtx.textBaseline = "middle";
+        pCtx.fillText(badgeTxt, W / 2, 47);
+        pCtx.restore();
+
+        // H-bonds (intact only at idle or fading during denature)
+        const hAlpha = pPhase === 0 ? 0.65 : pPhase === 1 ? Math.max(0, 0.65 * (1 - pPhaseProg * 1.4)) : 0;
+        if (hAlpha > 0.02) {
+          pCtx.save();
+          pCtx.globalAlpha = hAlpha;
+          pCtx.strokeStyle = pPhase === 1 ? "#f87171" : "#94a3b8";
+          pCtx.lineWidth = 2.4;
+          pCtx.setLineDash([4, 5]);
+          for (let i = 0; i < n; i++) {
+            const x = startX + i * pitch;
+            pCtx.beginPath();
+            pCtx.moveTo(x, topY + 18);
+            pCtx.lineTo(x, botY - 18);
+            pCtx.stroke();
+          }
+          pCtx.restore();
+        }
+
+        // Parental strands
+        pCtx.strokeStyle = "rgba(0, 208, 230, 0.48)";
+        pCtx.lineWidth = 6;
+        pCtx.beginPath(); pCtx.moveTo(startX, topY); pCtx.lineTo(startX + (n - 1) * pitch, topY); pCtx.stroke();
+        pCtx.strokeStyle = "rgba(129, 140, 248, 0.48)";
+        pCtx.beginPath(); pCtx.moveTo(startX, botY); pCtx.lineTo(startX + (n - 1) * pitch, botY); pCtx.stroke();
+
+        for (let i = 0; i < n; i++) {
+          const x = startX + i * pitch;
+          drawBasePill(pCtx, x, topY, pTop[i], 32, 34, baseCol[pTop[i]], "#04101f");
+          drawBasePill(pCtx, x, botY, pBot[i], 32, 34, baseCol[pBot[i]], "#04101f");
+        }
+
+        // Primers (Anneal = slide in, Extend = stay attached)
+        if (pPhase === 2 || pPhase === 3) {
+          const primerLen = 6;
+          const annealP = pPhase === 2 ? pPhaseProg : 1;
+          const extCount = pPhase === 3 ? Math.round((n - primerLen) * pPhaseProg) : 0;
+
+          // Top template primer binds on RIGHT (3' end) moving LEFT
+          const pTopY = topY + 46 + (1 - annealP) * 52;
+          for (let i = n - primerLen; i < n; i++) {
+            const x = startX + i * pitch;
+            pCtx.save();
+            pCtx.shadowColor = "#ec4899";
+            pCtx.shadowBlur = 10;
+            drawBasePill(pCtx, x, pTopY, pBot[i], 29, 30, "#ec4899", "#ffffff");
+            pCtx.restore();
+          }
+          // Newly extended bases on top (right -> left)
+          for (let j = 0; j < extCount; j++) {
+            const idx = n - primerLen - 1 - j;
+            if (idx >= 0) {
+              drawBasePill(pCtx, startX + idx * pitch, pTopY, pBot[idx], 29, 30, "#38bdf8", "#04101f");
+            }
+          }
+
+          // Bottom template primer binds on LEFT (3' end) moving RIGHT
+          const pBotY = botY - 46 - (1 - annealP) * 52;
+          for (let i = 0; i < primerLen; i++) {
+            const x = startX + i * pitch;
+            pCtx.save();
+            pCtx.shadowColor = "#ec4899";
+            pCtx.shadowBlur = 10;
+            drawBasePill(pCtx, x, pBotY, pTop[i], 29, 30, "#ec4899", "#ffffff");
+            pCtx.restore();
+          }
+          // Newly extended bases on bottom (left -> right)
+          for (let j = 0; j < extCount; j++) {
+            const idx = primerLen + j;
+            if (idx < n) {
+              drawBasePill(pCtx, startX + idx * pitch, pBotY, pTop[idx], 29, 30, "#12b981", "#04101f");
+            }
+          }
+
+          // Taq Polymerase bubbles during Extension
+          if (pPhase === 3 && extCount < n - primerLen + 1) {
+            const topTaqIdx = Math.max(0, n - primerLen - 1 - extCount);
+            const botTaqIdx = Math.min(n - 1, primerLen + extCount);
+            const drawTaq = (tx, ty, col) => {
+              pCtx.save();
+              pCtx.shadowColor = col;
+              pCtx.shadowBlur = 22;
+              pCtx.beginPath();
+              pCtx.arc(tx, ty, 24 + Math.sin(timeSec * 8) * 1.5, 0, Math.PI * 2);
+              pCtx.fillStyle = "rgba(18, 185, 129, 0.28)";
+              pCtx.fill();
+              pCtx.lineWidth = 3;
+              pCtx.strokeStyle = col;
+              pCtx.stroke();
+              pCtx.shadowBlur = 0;
+              pCtx.fillStyle = "#ecfdf5";
+              pCtx.font = "800 11px Inter, system-ui, sans-serif";
+              pCtx.textAlign = "center";
+              pCtx.textBaseline = "middle";
+              pCtx.fillText(t("pcrTaq"), tx, ty);
+              pCtx.restore();
+            };
+            drawTaq(startX + topTaqIdx * pitch, pTopY, "#38bdf8");
+            drawTaq(startX + botTaqIdx * pitch, pBotY, "#12b981");
+          }
+        }
+
+        // Strand end labels
+        pCtx.fillStyle = "#93a7c2";
+        pCtx.font = "700 16px ui-monospace, monospace";
+        pCtx.textAlign = "right";
+        pCtx.fillText("5′", startX - 24, topY + 5);
+        pCtx.fillText("3′", startX - 24, botY + 5);
+        pCtx.textAlign = "left";
+        pCtx.fillText("3′", startX + (n - 1) * pitch + 24, topY + 5);
+        pCtx.fillText("5′", startX + (n - 1) * pitch + 24, botY + 5);
+      }
+
+      /* ============================================================
+         3. REPLICATION FORK SIMULATOR
+         ============================================================ */
+      const fCanvas = $("forkCanvas");
+      const fCtx = fCanvas.getContext("2d");
+      let fPct = 32, fPlaying = false;
+
+      function updateForkUI() {
+        $("forkSlider").value = fPct;
+        const pctInt = Math.round(fPct);
+        $("forkSliderVal").textContent = pctInt + "%";
+        $("forkPctVal").textContent = pctInt + "%";
+        const frags = Math.max(1, Math.floor((fPct - 12) / 14));
+        $("forkFragVal").textContent = frags;
+        $("forkStatus").innerHTML = t("forkStatus");
+        $("forkPlayBtn").innerHTML = fPlaying ? PAUSE_SVG : PLAY_SVG;
+      }
+
+      $("forkSlider").addEventListener("input", (e) => {
+        fPlaying = false;
+        fPct = Number(e.target.value);
+        updateForkUI();
+      });
+      $("forkPlayBtn").addEventListener("click", () => {
+        fPlaying = !fPlaying;
+        if (fPlaying && fPct >= 85) fPct = 18;
+        updateForkUI();
+      });
+
+      function drawFork(timeSec) {
+        const W = fCanvas.width, H = fCanvas.height;
+        drawStageGrid(fCtx, W, H, W * (fPct / 100), H / 2, "rgba(245, 158, 11, 0.14)");
+
+        const leftX = 56, rightX = W - 56;
+        const cy = H / 2;
+        const fx = leftX + (rightX - leftX) * (fPct / 100);
+        const openH = 128;
+
+        // Right side: intact sinusoidal DNA double helix
+        const bpCount = 26;
+        for (let x = fx + 12; x < rightX; x += 19) {
+          const phase = (x - fx) * 0.052 + timeSec * 1.6;
+          const y1 = cy + Math.sin(phase) * 38;
+          const y2 = cy - Math.sin(phase) * 38;
+          fCtx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+          fCtx.lineWidth = 2;
+          fCtx.beginPath(); fCtx.moveTo(x, y1); fCtx.lineTo(x, y2); fCtx.stroke();
+          fCtx.fillStyle = (Math.floor(x / 19) % 2 === 0) ? "#12b981" : "#2f81f7";
+          fCtx.beginPath(); fCtx.arc(x, y1, 4.5, 0, Math.PI * 2); fCtx.fill();
+          fCtx.fillStyle = (Math.floor(x / 19) % 2 === 0) ? "#f97316" : "#ec4899";
+          fCtx.beginPath(); fCtx.arc(x, y2, 4.5, 0, Math.PI * 2); fCtx.fill();
+        }
+        // Helix backbone curves
+        const drawHelixStrand = (sign, col) => {
+          fCtx.strokeStyle = col;
+          fCtx.lineWidth = 6;
+          fCtx.lineCap = "round";
+          fCtx.beginPath();
+          for (let x = fx; x <= rightX; x += 6) {
+            const y = cy + sign * Math.sin((x - fx) * 0.052 + timeSec * 1.6) * 38;
+            if (x === fx) fCtx.moveTo(x, y); else fCtx.lineTo(x, y);
+          }
+          fCtx.stroke();
+        };
+        drawHelixStrand(1, "#00d0e6");
+        drawHelixStrand(-1, "#818cf8");
+
+        // Unwound parental strands (left Y-arms)
+        const drawArm = (endY, col) => {
+          fCtx.strokeStyle = col;
+          fCtx.lineWidth = 8;
+          fCtx.lineCap = "round";
+          fCtx.beginPath();
+          fCtx.moveTo(leftX, endY);
+          fCtx.bezierCurveTo(leftX + (fx - leftX) * 0.55, endY, fx - 40, cy, fx, cy);
+          fCtx.stroke();
+        };
+        drawArm(cy - openH, "#475569");
+        drawArm(cy + openH, "#475569");
+
+        // Leading strand (continuous emerald inside upper arm)
+        const leadEndX = Math.max(leftX + 18, fx - 28);
+        fCtx.save();
+        fCtx.shadowColor = "#12b981";
+        fCtx.shadowBlur = 12;
+        fCtx.strokeStyle = "#12b981";
+        fCtx.lineWidth = 8;
+        fCtx.lineCap = "round";
+        fCtx.beginPath();
+        fCtx.moveTo(leftX + 8, cy - openH + 22);
+        fCtx.bezierCurveTo(leftX + (leadEndX - leftX) * 0.55, cy - openH + 22, leadEndX - 35, cy - 18, leadEndX, cy - 18);
+        fCtx.stroke();
+        fCtx.restore();
+
+        // DNA Pol III on leading strand
+        fCtx.save();
+        fCtx.shadowColor = "#00d0e6";
+        fCtx.shadowBlur = 18;
+        fCtx.beginPath(); fCtx.arc(leadEndX, cy - 18, 22, 0, Math.PI * 2);
+        fCtx.fillStyle = "rgba(0, 208, 230, 0.25)"; fCtx.fill();
+        fCtx.strokeStyle = "#00d0e6"; fCtx.lineWidth = 3; fCtx.stroke();
+        fCtx.shadowBlur = 0;
+        fCtx.fillStyle = "#e0f2fe";
+        fCtx.font = "800 10px Inter, system-ui, sans-serif";
+        fCtx.textAlign = "center";
+        fCtx.textBaseline = "middle";
+        fCtx.fillText("Pol III", leadEndX, cy - 18);
+        fCtx.restore();
+
+        // Lagging strand: Okazaki fragments (magenta + amber RNA primer cap)
+        const lagEndX = Math.max(leftX + 20, fx - 28);
+        const span = lagEndX - leftX;
+        const fragW = 84, gap = 22;
+        for (let sx = leftX + 10; sx < lagEndX - 24; sx += fragW + gap) {
+          const ex = Math.min(sx + fragW, lagEndX);
+          const u1 = (sx - leftX) / Math.max(1, span);
+          const u2 = (ex - leftX) / Math.max(1, span);
+          const yOf = (u) => cy + openH - 22 - Math.pow(u, 1.9) * (openH - 40);
+          const y1 = yOf(u1), y2 = yOf(u2);
+
+          fCtx.save();
+          fCtx.shadowColor = "#ec4899";
+          fCtx.shadowBlur = 10;
+          fCtx.strokeStyle = "#ec4899";
+          fCtx.lineWidth = 8;
+          fCtx.lineCap = "round";
+          fCtx.beginPath(); fCtx.moveTo(sx, y1); fCtx.lineTo(ex, y2); fCtx.stroke();
+          // Amber RNA primer tip on right edge of each Okazaki fragment
+          fCtx.strokeStyle = "#f59e0b";
+          fCtx.lineWidth = 8;
+          const px = sx + (ex - sx) * 0.78, py = y1 + (y2 - y1) * 0.78;
+          fCtx.beginPath(); fCtx.moveTo(px, py); fCtx.lineTo(ex, y2); fCtx.stroke();
+          fCtx.restore();
+        }
+
+        // Helicase glowing amber wedge
+        fCtx.save();
+        fCtx.shadowColor = "#f59e0b";
+        fCtx.shadowBlur = 24;
+        fCtx.beginPath();
+        fCtx.moveTo(fx - 26, cy);
+        fCtx.lineTo(fx + 28, cy - 36);
+        fCtx.lineTo(fx + 28, cy + 36);
+        fCtx.closePath();
+        fCtx.fillStyle = "rgba(245, 158, 11, 0.28)";
+        fCtx.fill();
+        fCtx.lineWidth = 3;
+        fCtx.strokeStyle = "#f59e0b";
+        fCtx.stroke();
+        fCtx.shadowBlur = 0;
+        fCtx.fillStyle = "#fef3c7";
+        fCtx.font = "800 16px Inter, system-ui, sans-serif";
+        fCtx.textAlign = "center";
+        fCtx.fillText("Helicase", fx + 4, cy - 52);
+        fCtx.restore();
+
+        // Labels
+        fCtx.fillStyle = "#34d399";
+        fCtx.font = "800 18px Inter, system-ui, sans-serif";
+        fCtx.textAlign = "left";
+        fCtx.fillText("5′ → 3′  " + t("forkLeadLbl"), leftX, 46);
+
+        fCtx.fillStyle = "#f9a8d4";
+        fCtx.fillText("← 3′–5′  " + t("forkLagLbl"), leftX, H - 32);
+      }
+
+      /* ============================================================
+         4. CIRCULAR PLASMID MAP (Interactive single / double digest)
+         ============================================================ */
+      const plCanvas = $("plasmidCanvas");
+      const plCtx = plCanvas.getContext("2d");
+      const PL_SIZE = 2686;
+      const ENZYMES = [
+        { name: "EcoRI",   pos: 396,  color: "#ef4444", seq: "G^AATTC" },
+        { name: "BamHI",   pos: 417,  color: "#f59e0b", seq: "G^GATCC" },
+        { name: "HindIII", pos: 447,  color: "#12b981", seq: "A^AGCTT" },
+        { name: "PstI",    pos: 1450, color: "#a855f7", seq: "CTGCA^G" },
+        { name: "SalI",    pos: 2100, color: "#38bdf8", seq: "G^TCGAC" }
+      ];
+      let selectedEnz = new Set(["EcoRI"]);
+      let enzHitBoxes = [];
+
+      function getFragments() {
+        const positions = ENZYMES
+          .filter((e) => selectedEnz.has(e.name))
+          .map((e) => e.pos)
+          .sort((a, b) => a - b);
+        if (positions.length === 0) return [];
+        if (positions.length === 1) return [PL_SIZE];
+        const frags = [];
+        for (let i = 0; i < positions.length - 1; i++) {
+          frags.push(positions[i + 1] - positions[i]);
+        }
+        frags.push(PL_SIZE - positions[positions.length - 1] + positions[0]);
+        return frags.sort((a, b) => b - a);
+      }
+
+      function renderEnzymeChips() {
+        const grid = $("enzymeGrid");
+        grid.innerHTML = "";
+        ENZYMES.forEach((e) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "enz-chip" + (selectedEnz.has(e.name) ? " selected" : "");
+          btn.style.setProperty("--chip-col", e.color);
+          btn.innerHTML = `<span class="dot" style="background:${e.color}"></span><span>${e.name}</span><span class="pos">${e.pos}</span>`;
+          btn.addEventListener("click", () => {
+            if (selectedEnz.has(e.name)) selectedEnz.delete(e.name);
+            else selectedEnz.add(e.name);
+            renderEnzymeChips();
+            updatePlasmidUI();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function updatePlasmidUI() {
+        const count = selectedEnz.size;
+        const frags = getFragments();
+        $("plCutCountVal").textContent = count;
+        $("plFragCountVal").textContent = count === 0 ? t("plCirc") : String(frags.length);
+        const box = $("plStatus");
+        if (count === 0) {
+          box.innerHTML = t("plTapHint");
+        } else if (count === 1) {
+          const eName = [...selectedEnz][0];
+          const e = ENZYMES.find((x) => x.name === eName);
+          box.innerHTML = t("plSingle").replace("{e}", `${e.name} (${e.seq})`).replace("{p}", e.pos);
+        } else {
+          const names = [...selectedEnz].join(" + ");
+          const pills = frags.map((f) => `<span class="frag-pill">${f.toLocaleString()} bp</span>`).join("");
+          box.innerHTML = t("plMulti").replace("{es}", names).replace("{k}", frags.length) + `<div class="frag-list">${pills}</div>`;
+        }
+      }
+
+      $("plClearBtn").addEventListener("click", () => {
+        selectedEnz.clear();
+        renderEnzymeChips();
+        updatePlasmidUI();
+      });
+
+      function drawPlasmid(timeSec) {
+        const W = plCanvas.width, H = plCanvas.height;
+        drawStageGrid(plCtx, W, H, W / 2, H / 2, "rgba(0, 208, 230, 0.14)");
+        const cx = W / 2, cy = H / 2;
+        const r = 212;
+
+        // Subtle outer glow ring
+        plCtx.save();
+        plCtx.strokeStyle = "rgba(0, 208, 230, 0.12)";
+        plCtx.lineWidth = 42;
+        plCtx.beginPath(); plCtx.arc(cx, cy, r, 0, Math.PI * 2); plCtx.stroke();
+
+        // Main circular backbone
+        plCtx.strokeStyle = "#1f3452";
+        plCtx.lineWidth = 20;
+        plCtx.beginPath(); plCtx.arc(cx, cy, r, 0, Math.PI * 2); plCtx.stroke();
+        plCtx.strokeStyle = "#00d0e6";
+        plCtx.lineWidth = 3;
+        plCtx.beginPath(); plCtx.arc(cx, cy, r + 10, 0, Math.PI * 2); plCtx.stroke();
+        plCtx.strokeStyle = "rgba(129, 140, 248, 0.55)";
+        plCtx.lineWidth = 2;
+        plCtx.beginPath(); plCtx.arc(cx, cy, r - 10, 0, Math.PI * 2); plCtx.stroke();
+        plCtx.restore();
+
+        // Highlight cut-segment arcs when 2+ enzymes selected
+        const selSorted = ENZYMES.filter((e) => selectedEnz.has(e.name)).sort((a, b) => a.pos - b.pos);
+        if (selSorted.length >= 2) {
+          const arcColors = ["rgba(0, 208, 230, 0.72)", "rgba(168, 85, 247, 0.72)", "rgba(18, 185, 129, 0.72)", "rgba(245, 158, 11, 0.72)", "rgba(236, 72, 153, 0.72)"];
+          for (let i = 0; i < selSorted.length; i++) {
+            const p1 = selSorted[i].pos;
+            const p2 = selSorted[(i + 1) % selSorted.length].pos;
+            const a1 = (p1 / PL_SIZE) * Math.PI * 2 - Math.PI / 2;
+            let a2 = (p2 / PL_SIZE) * Math.PI * 2 - Math.PI / 2;
+            if (a2 <= a1) a2 += Math.PI * 2;
+            plCtx.save();
+            plCtx.strokeStyle = arcColors[i % arcColors.length];
+            plCtx.lineWidth = 10;
+            plCtx.beginPath(); plCtx.arc(cx, cy, r, a1 + 0.015, a2 - 0.015); plCtx.stroke();
+            const len = p2 > p1 ? p2 - p1 : PL_SIZE - p1 + p2;
+            const mid = (a1 + a2) / 2;
+            plCtx.fillStyle = "#e2e8f0";
+            plCtx.font = "800 17px ui-monospace, monospace";
+            plCtx.textAlign = "center";
+            plCtx.textBaseline = "middle";
+            plCtx.fillText(`${len} bp`, cx + Math.cos(mid) * (r - 44), cy + Math.sin(mid) * (r - 44));
+            plCtx.restore();
+          }
+        }
+
+        // Major bp ticks
+        for (let bp = 0; bp < PL_SIZE; bp += 500) {
+          const a = (bp / PL_SIZE) * Math.PI * 2 - Math.PI / 2;
+          const x1 = cx + (r - 22) * Math.cos(a), y1 = cy + (r - 22) * Math.sin(a);
+          const x2 = cx + (r - 12) * Math.cos(a), y2 = cy + (r - 12) * Math.sin(a);
+          plCtx.strokeStyle = "rgba(148,163,184,0.55)";
+          plCtx.lineWidth = 2;
+          plCtx.beginPath(); plCtx.moveTo(x1, y1); plCtx.lineTo(x2, y2); plCtx.stroke();
+          plCtx.fillStyle = "#64748b";
+          plCtx.font = "700 13px ui-monospace, monospace";
+          plCtx.textAlign = "center";
+          plCtx.textBaseline = "middle";
+          plCtx.fillText(String(bp), cx + (r - 36) * Math.cos(a), cy + (r - 36) * Math.sin(a));
+        }
+
+        // Center title
+        plCtx.fillStyle = "#f1f5f9";
+        plCtx.font = "800 32px Inter, system-ui, sans-serif";
+        plCtx.textAlign = "center";
+        plCtx.textBaseline = "middle";
+        plCtx.fillText("pDNA-2686", cx, cy - 16);
+        plCtx.fillStyle = "#00d0e6";
+        plCtx.font = "700 20px ui-monospace, monospace";
+        plCtx.fillText("2,686 bp", cx, cy + 18);
+
+        // Enzyme markers & non-overlapping labels
+        enzHitBoxes = [];
+        const labelOffsets = { EcoRI: { r: 300, dy: -46 }, BamHI: { r: 305, dy: 0 }, HindIII: { r: 300, dy: 46 }, PstI: { r: 295, dy: 12 }, SalI: { r: 300, dy: 0 } };
+        ENZYMES.forEach((e) => {
+          const a = (e.pos / PL_SIZE) * Math.PI * 2 - Math.PI / 2;
+          const active = selectedEnz.has(e.name);
+          const x1 = cx + (r - 16) * Math.cos(a), y1 = cy + (r - 16) * Math.sin(a);
+          const x2 = cx + (r + 22) * Math.cos(a), y2 = cy + (r + 22) * Math.sin(a);
+          const off = labelOffsets[e.name] || { r: 296, dy: 0 };
+          const lx = cx + off.r * Math.cos(a);
+          const ly = cy + off.r * Math.sin(a) + off.dy;
+
+          plCtx.save();
+          if (active) {
+            plCtx.shadowColor = e.color;
+            plCtx.shadowBlur = 16 + Math.sin(timeSec * 6) * 4;
+          }
+          plCtx.strokeStyle = e.color;
+          plCtx.lineWidth = active ? 6 : 3.5;
+          plCtx.beginPath(); plCtx.moveTo(x1, y1); plCtx.lineTo(x2, y2); plCtx.stroke();
+
+          // Leader line to label pill
+          plCtx.shadowBlur = 0;
+          plCtx.strokeStyle = active ? e.color : "rgba(148,163,184,0.35)";
+          plCtx.lineWidth = 1.6;
+          plCtx.beginPath(); plCtx.moveTo(x2, y2); plCtx.lineTo(lx, ly); plCtx.stroke();
+
+          const bw = 128, bh = 44;
+          drawRoundRect(plCtx, lx - bw / 2, ly - bh / 2, bw, bh, 12);
+          plCtx.fillStyle = active ? "rgba(15, 25, 41, 0.96)" : "rgba(10, 21, 38, 0.85)";
+          plCtx.fill();
+          plCtx.strokeStyle = active ? e.color : "rgba(148,163,184,0.28)";
+          plCtx.lineWidth = active ? 2.5 : 1.4;
+          plCtx.stroke();
+
+          plCtx.fillStyle = active ? "#ffffff" : e.color;
+          plCtx.font = "800 17px Inter, system-ui, sans-serif";
+          plCtx.textAlign = "center";
+          plCtx.textBaseline = "middle";
+          plCtx.fillText(e.name, lx, ly - 7);
+          plCtx.fillStyle = "#93a7c2";
+          plCtx.font = "600 13px ui-monospace, monospace";
+          plCtx.fillText(`${e.pos} bp`, lx, ly + 11);
+          plCtx.restore();
+
+          enzHitBoxes.push({ name: e.name, x: lx - bw / 2, y: ly - bh / 2, w: bw, h: bh });
+        });
+      }
+
+      plCanvas.addEventListener("click", (evt) => {
+        const rect = plCanvas.getBoundingClientRect();
+        const scaleX = plCanvas.width / rect.width;
+        const scaleY = plCanvas.height / rect.height;
+        const mx = (evt.clientX - rect.left) * scaleX;
+        const my = (evt.clientY - rect.top) * scaleY;
+        const hit = enzHitBoxes.find((b) => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+        if (hit) {
+          if (selectedEnz.has(hit.name)) selectedEnz.delete(hit.name);
+          else selectedEnz.add(hit.name);
+          renderEnzymeChips();
+          updatePlasmidUI();
+        }
+      });
+
+      /* ============================================================
+         TABS, LANGUAGE & MAIN LOOP
+         ============================================================ */
+      let activeTab = "crispr";
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${activeTab}`));
+        });
+      });
+
+      function applyLang() {
+        document.documentElement.lang = lang;
+        $("btnEn").classList.toggle("active", lang === "en");
+        $("btnBn").classList.toggle("active", lang === "bn");
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.dataset.i18n;
+          if (I18N[lang][key]) el.textContent = I18N[lang][key];
+        });
+        updateCrisprUI();
+        updatePcrUI();
+        updateForkUI();
+        renderEnzymeChips();
+        updatePlasmidUI();
+      }
+
+      $("btnEn").addEventListener("click", () => { lang = "en"; applyLang(); });
+      $("btnBn").addEventListener("click", () => { lang = "bn"; applyLang(); });
+
+      applyLang();
+
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        const sec = now / 1000;
+
+        // Smooth CRISPR animation + optional auto-play
+        const speed = reducedMotion ? 10 : 2.2;
+        if (Math.abs(cTarget - cAnim) > 0.004) cAnim += (cTarget - cAnim) * Math.min(1, dt * speed * 1.4);
+        else cAnim = cTarget;
+        if (cPlaying && activeTab === "crispr") {
+          cAutoTimer += dt;
+          if (cAutoTimer >= 2.1) {
+            cAutoTimer = 0;
+            cTarget = (cTarget + 1) % 4;
+            updateCrisprUI();
+          }
+        }
+
+        // Smooth PCR progression + optional auto-play
+        if (pPhase > 0 && pPhaseProg < 1) {
+          pPhaseProg = Math.min(1, pPhaseProg + dt * (reducedMotion ? 8 : 0.72));
+        }
+        if (pPlaying && activeTab === "pcr") {
+          pAutoClock += dt;
+          if (pAutoClock >= 2.3) {
+            pAutoClock = 0;
+            stepPcr();
+          }
+        }
+
+        // Auto-unwind Replication Fork
+        if (fPlaying && activeTab === "fork") {
+          fPct += dt * (reducedMotion ? 40 : 12);
+          if (fPct >= 86) { fPct = 86; fPlaying = false; }
+          updateForkUI();
+        }
+
+        if (activeTab === "crispr") drawCrispr(sec);
+        else if (activeTab === "pcr") drawPcr(sec);
+        else if (activeTab === "fork") drawFork(reducedMotion ? 0 : sec);
+        else if (activeTab === "plasmid") drawPlasmid(reducedMotion ? 0 : sec);
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
