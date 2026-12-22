@@ -80,42 +80,54 @@ try{
   const labColors=await lab.locator("body, .card, .metrics").evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
   if(labColors[0]!=="rgb(243, 247, 250)"||labColors[1]!=="rgb(255, 255, 255)"||labColors[2]!=="rgb(237, 243, 247)")throw Error("Light theme surfaces were not applied inside DNA Lab: "+JSON.stringify(labColors));
 
+  await page.locator("#drawerClose").click();
+  await page.waitForTimeout(350);
+
   // Molecular suite: verify all four additional modules, host language sync, and immutable dark animation stages.
   await lab.locator('[data-tab="molecular-suite"]').click();
   const suite=lab.frameLocator("#molecularSuiteFrame");
   await suite.locator(".tabs .tab-btn").first().waitFor({state:"visible",timeout:10000});
   if(await suite.locator(".tabs .tab-btn").count()!==4)throw Error("Molecular suite must expose exactly four module tabs");
   const suiteTabs=["crispr","pcr","fork","plasmid"];
+  const canvasIds={crispr:"crisprCanvas",pcr:"pcrCanvas",fork:"forkCanvas",plasmid:"plasmidCanvas"};
   const baselineStage=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
   if(!baselineStage.includes("radial-gradient")||!baselineStage.includes("rgb(17, 34, 59)")||!baselineStage.includes("rgb(7, 16, 30)"))throw Error("Molecular animation stage lost its dark radial background: "+baselineStage);
-  // Exercise every new module under both languages and both host themes (4 × 2 × 2 = 16 combinations).
-  for(const language of ["en","bn"]){
-    const currentLanguage=await page.locator("html").getAttribute("lang");
-    if(currentLanguage!==language){
-      await page.locator("#languageToggle").click();
+  const toggleDrawerControl=async selector=>{
+    await page.locator("#menuToggle").click();
+    await page.locator("#sideDrawer").waitFor({state:"visible"});
+    await page.locator(selector).click();
+    await page.locator("#drawerClose").click();
+    await page.waitForTimeout(350);
+  };
+  const setLanguage=async language=>{
+    if(await page.locator("html").getAttribute("lang")!==language){
+      await toggleDrawerControl("#languageToggle");
       await page.waitForFunction(expected=>{const f=document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector("#molecularSuiteFrame");return f?.contentDocument?.documentElement?.lang===expected;},language,{timeout:7000});
     }
+  };
+  const setTheme=async theme=>{
+    if(await page.locator("body").getAttribute("data-theme")!==theme){
+      await toggleDrawerControl("#themeToggle");
+      await page.waitForFunction(expected=>document.body.dataset.theme===expected,theme,{timeout:5000});
+    }
+  };
+  // Exercise every new module under both languages and both host themes (4 × 2 × 2 = 16 combinations).
+  for(const language of ["en","bn"]){
+    await setLanguage(language);
     for(const theme of ["light","dark"]){
-      const currentTheme=await page.locator("body").getAttribute("data-theme");
-      if(currentTheme!==theme){
-        await page.locator("#themeToggle").click();
-        await page.waitForFunction(expected=>document.body.dataset.theme===expected,theme,{timeout:5000});
-      }
+      await setTheme(theme);
       for(const name of suiteTabs){
         await suite.locator('[data-tab="'+name+'"]').click();
         if(!await suite.locator("#panel-"+name+".active").isVisible())throw Error("Molecular suite tab did not activate in "+language+"/"+theme+": "+name);
-        const stage=await suite.locator("#"+({crispr:"crisprCanvas",pcr:"pcrCanvas",fork:"forkCanvas",plasmid:"plasmidCanvas"}[name])).evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
+        const stage=await suite.locator("#"+canvasIds[name]).evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
         if(stage!==baselineStage)throw Error("Molecular stage background changed in "+language+"/"+theme+"/"+name);
       }
       const label=(await suite.locator('[data-i18n="tabFork"]').textContent()).trim();
       if(label!==(language==="bn"?"ফর্ক":"Fork"))throw Error("Molecular suite language label mismatch in "+language+": "+label);
     }
   }
-  // Restore the smoke-test baseline for the remaining legacy checks.
-  if(await page.locator("html").getAttribute("lang")!=="en")await page.locator("#languageToggle").click();
-  if(await page.locator("body").getAttribute("data-theme")!=="light")await page.locator("#themeToggle").click();
-
-  await page.locator("#drawerClose").click();
+  await setLanguage("en");
+  await setTheme("light");
   await page.waitForTimeout(320);
 
   await lab.locator('[data-tab="mutation"]').click();
@@ -208,7 +220,7 @@ try{
   if((await legacy.title()).indexOf("Interactive Lab Simulators")<0)throw Error("Legacy route did not load the standalone DNA Lab page");
 
   if(errors.length)throw Error(errors.join("\\n"));
-  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; all three tabs; legacy .html deep link; PWA cache v8; zero console/page errors.");
+  console.log("PASS: mobile+desktop drawer; EN/বাংলা; dark/light; embedded lab handshake after simulated Cloudflare 308; three legacy tabs plus four molecular tabs; 16 language/theme/module combinations; legacy .html deep link; PWA cache v8; zero console/page errors.");
   await legacyContext.close();
   await context.close();
 }finally{
