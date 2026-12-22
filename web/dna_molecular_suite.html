@@ -1634,7 +1634,7 @@
         const appHeight = app ? app.getBoundingClientRect().height : 0;
         const styles = getComputedStyle(document.body);
         const verticalPadding = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
-        const height = Math.ceil(Math.max(appHeight + verticalPadding, document.documentElement.scrollHeight));
+        const height = Math.ceil(appHeight + verticalPadding);
         window.parent.postMessage({ type: "dna-molecular-suite-height", height }, "*");
       };
       if (typeof ResizeObserver !== "undefined") {
