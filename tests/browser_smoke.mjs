@@ -91,7 +91,7 @@ try{
     if(!await suite.locator("#panel-"+name+".active").isVisible())throw Error("Molecular suite tab did not activate: "+name);
   }
   const suiteStage=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
-  if(!suiteStage.includes("#11223b")||!suiteStage.includes("#07101e"))throw Error("Molecular animation stage lost its dark radial background: "+suiteStage);
+  if(!suiteStage.includes("radial-gradient")||!suiteStage.includes("rgb(17, 34, 59)")||!suiteStage.includes("rgb(7, 16, 30)"))throw Error("Molecular animation stage lost its dark radial background: "+suiteStage);
   await page.locator("#languageToggle").click();
   await page.waitForFunction(()=>{const f=document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector("#molecularSuiteFrame");return f?.contentDocument?.documentElement?.lang==="bn";},null,{timeout:7000}).catch(()=>{throw Error("Global বাংলা language did not synchronize the Molecular Suite");});
   await page.locator("#languageToggle").click();
