@@ -12,6 +12,7 @@ const server=createServer(async(req,res)=>{
     if(!pathname.startsWith("/"))throw Error("Invalid path");
     // Match Cloudflare Pages' canonical 308 redirect for standalone HTML files.
     if(pathname==="/dna-lab-simulators.html"){res.writeHead(308,{Location:"/dna-lab-simulators","Cache-Control":"no-store"});res.end();return;}
+    if(pathname==="/dna_molecular_suite.html"){res.writeHead(308,{Location:"/dna_molecular_suite","Cache-Control":"no-store"});res.end();return;}
     let target=path.resolve(root,"."+pathname);
     if(!target.startsWith(root))throw Error("Invalid path");
     let file;
@@ -59,6 +60,8 @@ try{
   await lab.locator(".app").waitFor({state:"visible",timeout:8000});
   const framePath=await page.locator("#dnaLabFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
   if(!framePath.endsWith("/dna-lab-simulators"))throw Error("Iframe did not use Cloudflare's canonical extensionless route: "+framePath);
+  const molecularLegacy=await page.request.get(url+"dna_molecular_suite.html",{maxRedirects:0});
+  if(molecularLegacy.status()!==308||molecularLegacy.headers().location!=="/dna_molecular_suite")throw Error("Molecular suite legacy .html URL must redirect to its canonical extensionless route");
   if(await lab.locator(".tabs .tab-btn").count()!==4)throw Error("Embedded DNA Lab must expose all three tabs");
 
   // The drawer is the only language control; it drives all Lab simulator text.
@@ -86,6 +89,8 @@ try{
   // Molecular suite: verify all four additional modules, host language sync, and immutable dark animation stages.
   await lab.locator('[data-tab="molecular-suite"]').click();
   const suite=lab.frameLocator("#molecularSuiteFrame");
+  const suitePath=await lab.locator("#molecularSuiteFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
+  if(!suitePath.endsWith("/dna_molecular_suite"))throw Error("Molecular suite iframe must use Cloudflare's canonical extensionless route: "+suitePath);
   await suite.locator(".tabs .tab-btn").first().waitFor({state:"visible",timeout:10000});
   if(await suite.locator(".tabs .tab-btn").count()!==4)throw Error("Molecular suite must expose exactly four module tabs");
   const suiteTabs=["crispr","pcr","fork","plasmid"];
