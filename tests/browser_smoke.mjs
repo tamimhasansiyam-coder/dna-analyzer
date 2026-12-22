@@ -59,7 +59,7 @@ try{
   await lab.locator(".app").waitFor({state:"visible",timeout:8000});
   const framePath=await page.locator("#dnaLabFrame").evaluate(el=>new URL(el.contentWindow.location.href).pathname);
   if(!framePath.endsWith("/dna-lab-simulators"))throw Error("Iframe did not use Cloudflare's canonical extensionless route: "+framePath);
-  if(await lab.locator(".tabs .tab-btn").count()!==3)throw Error("Embedded DNA Lab must expose all three tabs");
+  if(await lab.locator(".tabs .tab-btn").count()!==4)throw Error("Embedded DNA Lab must expose all three tabs");
 
   // The drawer is the only language control; it drives all Lab simulator text.
   const labHeaderCount=await lab.locator(".header, .lang-switch, #btnEn, #btnBn").count();
@@ -79,6 +79,31 @@ try{
   await page.waitForFunction(()=>document.querySelector("#dnaLabFrame")?.contentDocument?.documentElement?.dataset.theme==="light",null,{timeout:5000}).catch(()=>{throw Error("Global light theme did not synchronize embedded Lab");});
   const labColors=await lab.locator("body, .card, .metrics").evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
   if(labColors[0]!=="rgb(243, 247, 250)"||labColors[1]!=="rgb(255, 255, 255)"||labColors[2]!=="rgb(237, 243, 247)")throw Error("Light theme surfaces were not applied inside DNA Lab: "+JSON.stringify(labColors));
+
+  // Molecular suite: verify all four additional modules, host language sync, and immutable dark animation stages.
+  await lab.locator('[data-tab="molecular-suite"]').click();
+  const suite=lab.frameLocator("#molecularSuiteFrame");
+  await suite.locator(".tabs .tab-btn").first().waitFor({state:"visible",timeout:10000});
+  if(await suite.locator(".tabs .tab-btn").count()!==4)throw Error("Molecular suite must expose exactly four module tabs");
+  const suiteTabs=["crispr","pcr","fork","plasmid"];
+  for(const name of suiteTabs){
+    await suite.locator('[data-tab="'+name+'"]').click();
+    if(!await suite.locator("#panel-"+name+".active").isVisible())throw Error("Molecular suite tab did not activate: "+name);
+  }
+  const suiteStage=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
+  if(!suiteStage.includes("#11223b")||!suiteStage.includes("#07101e"))throw Error("Molecular animation stage lost its dark radial background: "+suiteStage);
+  await page.locator("#languageToggle").click();
+  await page.waitForFunction(()=>{const f=document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector("#molecularSuiteFrame");return f?.contentDocument?.documentElement?.lang==="bn";},null,{timeout:7000}).catch(()=>{throw Error("Global বাংলা language did not synchronize the Molecular Suite");});
+  await page.locator("#languageToggle").click();
+  await page.waitForFunction(()=>{const f=document.querySelector("#dnaLabFrame")?.contentDocument?.querySelector("#molecularSuiteFrame");return f?.contentDocument?.documentElement?.lang==="en";},null,{timeout:7000}).catch(()=>{throw Error("Global English language did not synchronize the Molecular Suite");});
+  await page.locator("#themeToggle").click();
+  await page.waitForTimeout(150);
+  const stageDark=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
+  if(stageDark!==suiteStage)throw Error("Molecular stage background changed with host theme");
+  await page.locator("#themeToggle").click();
+  await page.waitForTimeout(150);
+  const stageLight=await suite.locator("#plasmidCanvas").evaluate(el=>getComputedStyle(el.parentElement).backgroundImage);
+  if(stageLight!==suiteStage)throw Error("Molecular stage background changed after returning to light theme");
   await page.locator("#drawerClose").click();
   await page.waitForTimeout(320);
 
@@ -157,7 +182,7 @@ try{
   if(await page.locator("#sideDrawer").isVisible())throw Error("Backdrop close failed");
 
   const cache=await page.evaluate(async()=>({keys:await caches.keys(),controller:!!navigator.serviceWorker.controller}));
-  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v8")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
+  if(!cache.controller||!cache.keys.includes("dna-analyzer-pwa-v9")||cache.keys.includes("dna-analyzer-pwa-v6"))throw Error("SW cache upgrade failed: "+JSON.stringify(cache));
 
   await page.setViewportSize({width:1365,height:900});
   await page.locator("#menuToggle").click();
