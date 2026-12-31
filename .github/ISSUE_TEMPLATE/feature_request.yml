@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a focused improvement to DNA Analyzer
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+      description: Describe the user need, not only the proposed implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Explain the capability you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: scientific_basis
+    attributes:
+      label: Scientific basis or references
+      description: Include authoritative references for biological or algorithmic claims, where applicable.
