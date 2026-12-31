@@ -67,7 +67,7 @@ npm run test:browser
 
 ## Current repository gaps to resolve
 
-- The repository currently has no license file. The project owner must choose the license before the project can clearly grant open-source reuse rights.
+- The repository now includes an MIT License. The project owner should verify the copyright-holder name and year before merging; license choice and attribution are owner decisions.
 - Public adoption, external contributor activity, and downstream usage should be reported only when independently evidenced.
 - Security reporting availability should be checked in GitHub repository settings; this document does not assert that private vulnerability reporting is enabled.
 - Release tags and release notes should be created only for actual, reviewed releases.
