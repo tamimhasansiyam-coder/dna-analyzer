@@ -127,4 +127,4 @@ Please do not publish exploitable security details or sensitive data in public i
 
 ## License
 
-No license file is currently present in this repository. Until the project owner selects and adds a license, no permission to reuse, modify, or redistribute the code should be assumed.
+This project is distributed under the [MIT License](LICENSE). See the license text for the permissions, conditions, and warranty disclaimer.
